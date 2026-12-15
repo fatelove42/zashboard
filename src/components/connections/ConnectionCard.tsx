@@ -197,7 +197,7 @@ export default defineComponent<{
             buttons.push(
               <button
                 type="button"
-                class="btn btn-circle btn-xs"
+                class="btn btn-circle btn-xs btn-soft touch-manipulation"
                 title={t('quickAddPolicy')}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -214,7 +214,7 @@ export default defineComponent<{
               buttons.push(
                 <button
                   type="button"
-                  class="btn btn-circle btn-xs"
+                  class="btn btn-circle btn-xs touch-manipulation"
                   onClick={(e) => {
                     e.stopPropagation()
                     blockConnectionById(conn.id).catch(notifyRequestError)
@@ -227,7 +227,7 @@ export default defineComponent<{
             buttons.push(
               <button
                 type="button"
-                class="btn btn-circle btn-xs"
+                class="btn btn-circle btn-xs touch-manipulation"
                 onClick={(e) => {
                   e.stopPropagation()
                   disconnectById(conn.id).catch(notifyRequestError)
@@ -239,7 +239,7 @@ export default defineComponent<{
           }
 
           if (buttons.length === 0) return <div></div>
-          return <div class="flex gap-1">{buttons}</div>
+          return <div class="flex shrink-0 items-center gap-1.5">{buttons}</div>
         },
       }
       const isClosed = isClosedConnection(conn)

@@ -1,5 +1,6 @@
 <template>
   <DialogWrapper
+    v-if="isReady"
     v-model="quickPolicyOpen"
     :title="dialogTitle"
     box-class="max-w-160"
@@ -507,10 +508,15 @@ import {
   type PolicyCandidate,
 } from '@/helper/rule-policy'
 import type { InsertRulePosition, RuleProvider } from '@/types'
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
+
+const isReady = ref(false)
+onMounted(() => {
+  isReady.value = true
+})
 
 const activeTab = ref<QuickPolicyTab>('rule')
 const selectedCandidateId = ref('')

@@ -6,13 +6,16 @@
     box-class="max-w-160"
   >
     <template #title-right>
-      <div class="absolute top-2 right-10 flex items-center gap-1">
+      <div
+        class="absolute top-2 right-10 flex items-center gap-1"
+        @touchstart.stop
+      >
         <button
           v-if="infoConn && (can('localRuleEdit') || can('dnsPolicyEdit'))"
           type="button"
-          class="btn btn-primary btn-xs"
+          class="btn btn-primary btn-xs touch-manipulation"
           :title="$t('quickAddPolicy')"
-          @click="openQuickPolicyForConnection(infoConn)"
+          @click.stop="openQuickPolicyForConnection(infoConn)"
         >
           <PlusIcon class="h-3.5 w-3.5" />
           <span>{{ $t('quickAddPolicy') }}</span>
@@ -20,12 +23,12 @@
         <button
           v-if="sourceIP"
           type="button"
-          class="btn btn-ghost btn-xs"
+          class="btn btn-ghost btn-xs touch-manipulation"
           :title="$t('sourceIPLabels')"
-          @click="sourceIPDialogVisible = true"
+          @click.stop="sourceIPDialogVisible = true"
         >
           <PencilSquareIcon class="h-4 w-4" />
-          <span>{{ $t('sourceIPLabels') }}</span>
+          <span class="hidden sm:inline">{{ $t('sourceIPLabels') }}</span>
         </button>
       </div>
     </template>

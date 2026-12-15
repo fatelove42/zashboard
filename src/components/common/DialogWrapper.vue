@@ -1,5 +1,8 @@
 <template>
-  <Teleport to="#app-content">
+  <Teleport
+    to="#app-content"
+    defer
+  >
     <Transition
       name="modal"
       :duration="350"
@@ -10,7 +13,7 @@
         ref="backdropRef"
         class="modal"
         :class="{ 'modal-open': isPresenting }"
-        :style="backdropSwipeStyle"
+        :style="backdropStyle"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="title ? 'dialog-title' : undefined"
@@ -71,6 +74,7 @@
 
 <script setup lang="ts">
 import { useDialogOpenState } from '@/composables/use-dialog-state'
+import { allocateDialogZIndex } from '@/helper/dialog'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { computed, ref, watch, type CSSProperties } from 'vue'
 
@@ -142,6 +146,12 @@ const backdropSwipeStyle = computed<CSSProperties | undefined>(() => {
 useDialogOpenState(isOpen)
 
 const isPresenting = ref(!!isOpen.value)
+const modalZIndex = ref(isOpen.value ? allocateDialogZIndex() : 1000)
+
+const backdropStyle = computed<CSSProperties>(() => ({
+  ...backdropSwipeStyle.value,
+  zIndex: modalZIndex.value,
+}))
 
 const onAfterLeave = () => {
   isPresenting.value = false
@@ -150,6 +160,7 @@ const onAfterLeave = () => {
 
 watch(isOpen, (val) => {
   if (val) {
+    modalZIndex.value = allocateDialogZIndex()
     isPresenting.value = true
     resetSwipe()
     requestAnimationFrame(() => {
