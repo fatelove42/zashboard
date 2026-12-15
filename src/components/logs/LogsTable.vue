@@ -9,11 +9,15 @@
 </template>
 
 <script setup lang="ts">
+import { can } from '@/assembly/backend'
 import HighlightText from '@/components/common/HighlightText.vue'
 import VirtualTable from '@/components/common/VirtualTable.vue'
+import { openQuickPolicyForLog } from '@/composables/use-quick-policy'
 import { LOG_LEVEL } from '@/constant'
+import { extractTargetFromLogPayload } from '@/helper/rule-policy'
 import { logFilter } from '@/store/logs'
 import type { LogWithSeq } from '@/types'
+import { PlusIcon } from '@heroicons/vue/24/outline'
 import type { ColumnDef } from '@tanstack/vue-table'
 import { h } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -73,7 +77,35 @@ const columns: ColumnDef<LogWithSeq>[] = [
     id: 'payload',
     enableSorting: false,
     accessorFn: (log) => log.payload,
-    cell: ({ row }) => h(HighlightText, { text: row.original.payload, filter: logFilter.value }),
+    cell: ({ row }) => {
+      const payload = row.original.payload
+      const canPolicy =
+        (can('localRuleEdit') || can('dnsPolicyEdit')) &&
+        Boolean(extractTargetFromLogPayload(payload))
+
+      if (!canPolicy) {
+        return h(HighlightText, { text: payload, filter: logFilter.value })
+      }
+
+      return h('div', { class: 'flex items-center gap-2' }, [
+        h('div', { class: 'min-w-0 flex-1' }, [
+          h(HighlightText, { text: payload, filter: logFilter.value }),
+        ]),
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn-ghost btn-circle btn-xs shrink-0',
+            title: t('quickAddPolicy'),
+            onClick: (e: MouseEvent) => {
+              e.stopPropagation()
+              openQuickPolicyForLog(payload)
+            },
+          },
+          [h(PlusIcon, { class: 'h-3.5 w-3.5' })],
+        ),
+      ])
+    },
     meta: { cellClass: 'max-w-none!' },
   },
 ]

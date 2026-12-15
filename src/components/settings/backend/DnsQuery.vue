@@ -30,6 +30,15 @@
         >
           <MagnifyingGlassIcon class="h-4 w-4" />
         </button>
+        <button
+          v-if="form.name.trim() && (can('localRuleEdit') || can('dnsPolicyEdit'))"
+          type="button"
+          class="btn join-item btn-sm btn-soft"
+          :title="$t('quickAddPolicy')"
+          @click="openQuickPolicyForDNS(form.name.trim(), undefined, 'dns')"
+        >
+          <PlusIcon class="h-4 w-4" />
+        </button>
       </form>
     </div>
     <div
@@ -52,8 +61,19 @@
           </div>
           <div class="text-base-content/50 mt-1 text-xs">TTL {{ item.TTL }}</div>
         </div>
-        <div class="text-base-content max-w-[50%] text-right text-sm leading-5 break-all">
-          {{ item.data }}
+        <div class="flex max-w-[55%] items-center gap-2">
+          <div class="text-base-content text-right text-sm leading-5 break-all">
+            {{ item.data }}
+          </div>
+          <button
+            v-if="can('localRuleEdit') || can('dnsPolicyEdit')"
+            type="button"
+            class="btn btn-circle btn-ghost btn-xs shrink-0"
+            :title="$t('quickAddPolicy')"
+            @click="openQuickPolicyForDNS(item.name || form.name, item.data, 'rule')"
+          >
+            <PlusIcon class="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </div>
@@ -83,12 +103,14 @@
 </template>
 
 <script lang="ts" setup>
+import { can } from '@/assembly/backend'
 import { queryDNS } from '@/assembly/config'
 import { getIPInfo, type IPInfo } from '@/api/geoip'
+import { openQuickPolicyForDNS } from '@/composables/use-quick-policy'
 import { notifyRequestError } from '@/helper/request-error'
 import { useStorage } from '@/composables/use-storage'
 import type { DNSQuery } from '@/types'
-import { MagnifyingGlassIcon, MapPinIcon, ServerIcon } from '@heroicons/vue/24/outline'
+import { MagnifyingGlassIcon, MapPinIcon, PlusIcon, ServerIcon } from '@heroicons/vue/24/outline'
 import { reactive, ref } from 'vue'
 import TextInput from '../../common/TextInput.vue'
 

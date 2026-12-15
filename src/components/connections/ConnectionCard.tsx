@@ -6,6 +6,7 @@ import {
 } from '@/assembly/connections'
 import { useBounceOnVisible } from '@/composables/use-bounce-on-visible'
 import { useConnections } from '@/composables/use-connections'
+import { openQuickPolicyForConnection } from '@/composables/use-quick-policy'
 import {
   CONNECTION_TAB_TYPE,
   CONNECTIONS_TABLE_ACCESSOR_KEY,
@@ -28,10 +29,12 @@ import {
   ArrowUpIcon,
   ArrowUpTrayIcon,
   NoSymbolIcon,
+  PlusIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 import { first, last } from 'lodash'
 import { defineComponent } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { JSX } from 'vue/jsx-runtime'
 import HighlightText from '../common/HighlightText.vue'
 import ProxyName from '../proxies/ProxyName.vue'
@@ -45,6 +48,7 @@ export default defineComponent<{
   name: 'ConnectionCard',
   setup(props) {
     const { handlerInfo } = useConnections()
+    const { t } = useI18n()
 
     useBounceOnVisible()
 
@@ -185,43 +189,61 @@ export default defineComponent<{
           </div>
         ),
         [CONNECTIONS_TABLE_ACCESSOR_KEY.Close]: () => {
-          if (!can('connectionsClose')) return <div></div>
+          const canQuickPolicy = can('localRuleEdit') || can('dnsPolicyEdit')
+          const isClosed = isClosedConnection(conn)
+          const buttons: JSX.Element[] = []
 
-          const closeButton = (
-            <button
-              class="btn btn-circle btn-xs"
-              onClick={(e) => {
-                e.stopPropagation()
-                disconnectById(conn.id).catch(notifyRequestError)
-              }}
-            >
-              <XMarkIcon class="h-4 w-4" />
-            </button>
-          )
-
-          if (getConnectionSmartBlock(conn) === 'normal') {
-            const degradeButton = (
+          if (canQuickPolicy) {
+            buttons.push(
               <button
+                type="button"
+                class="btn btn-circle btn-xs"
+                title={t('quickAddPolicy')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  openQuickPolicyForConnection(conn)
+                }}
+              >
+                <PlusIcon class="h-3.5 w-3.5" />
+              </button>,
+            )
+          }
+
+          if (!isClosed && can('connectionsClose')) {
+            if (getConnectionSmartBlock(conn) === 'normal') {
+              buttons.push(
+                <button
+                  type="button"
+                  class="btn btn-circle btn-xs"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    blockConnectionById(conn.id).catch(notifyRequestError)
+                  }}
+                >
+                  <NoSymbolIcon class="h-4 w-4" />
+                </button>,
+              )
+            }
+            buttons.push(
+              <button
+                type="button"
                 class="btn btn-circle btn-xs"
                 onClick={(e) => {
                   e.stopPropagation()
-                  blockConnectionById(conn.id).catch(notifyRequestError)
+                  disconnectById(conn.id).catch(notifyRequestError)
                 }}
               >
-                <NoSymbolIcon class="h-4 w-4" />
-              </button>
-            )
-            return (
-              <div class="flex gap-1">
-                {degradeButton}
-                {closeButton}
-              </div>
+                <XMarkIcon class="h-4 w-4" />
+              </button>,
             )
           }
-          return closeButton
+
+          if (buttons.length === 0) return <div></div>
+          return <div class="flex gap-1">{buttons}</div>
         },
       }
       const isClosed = isClosedConnection(conn)
+      const canQuickPolicy = can('localRuleEdit') || can('dnsPolicyEdit')
       const dimmed =
         isClosed && connectionTabShow.value === CONNECTION_TAB_TYPE.ALL && !showClosedOnly.value
 
@@ -233,7 +255,10 @@ export default defineComponent<{
           {connectionCardLines.value.map((line) => (
             <div class={['flex h-5 items-center gap-1 text-sm', dimmed ? 'opacity-60' : '']}>
               {line
-                .filter((key) => key !== CONNECTIONS_TABLE_ACCESSOR_KEY.Close || !isClosed)
+                .filter(
+                  (key) =>
+                    key !== CONNECTIONS_TABLE_ACCESSOR_KEY.Close || !isClosed || canQuickPolicy,
+                )
                 .map((key) => {
                   return componentMap[key]()
                 })}

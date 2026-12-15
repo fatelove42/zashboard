@@ -60,6 +60,24 @@
             @mouseenter="showRuleHitTip($event, rule)"
             @click.stop
           />
+          <template v-if="canEditRules">
+            <button
+              type="button"
+              class="btn btn-circle btn-ghost btn-xs -mt-[2px] ml-1"
+              :title="$t('liveEditRules')"
+              @click.stop="openRulesEditor({ index: rule.index })"
+            >
+              <PencilSquareIcon class="h-3.5 w-3.5 opacity-60" />
+            </button>
+            <button
+              type="button"
+              class="btn btn-circle btn-ghost btn-xs text-error -mt-[2px] ml-0.5"
+              :title="$t('deleteRule')"
+              @click.stop="deleteRuleHandler"
+            >
+              <TrashIcon class="h-3.5 w-3.5 opacity-70" />
+            </button>
+          </template>
         </div>
         <div class="flex items-center gap-2">
           <input
@@ -101,9 +119,12 @@
 </template>
 
 <script setup lang="ts">
+import { can } from '@/assembly/backend'
 import { rulesFilter } from '@/store/rules'
 import { useBounceOnVisible } from '@/composables/use-bounce-on-visible'
+import { openRulesEditor } from '@/composables/use-quick-policy'
 import { useRuleHitTooltip } from '@/composables/use-rule-hit-tooltip'
+import { deleteLiveRuleWithConfirm } from '@/helper/rule-policy'
 import {
   getRuleSize,
   isRuleDisabled,
@@ -119,7 +140,9 @@ import type { Rule } from '@/types'
 import {
   ArrowPathIcon,
   InformationCircleIcon,
+  PencilSquareIcon,
   QuestionMarkCircleIcon,
+  TrashIcon,
 } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
 import type { Ref } from 'vue'
@@ -166,6 +189,18 @@ const isTogglingDisabled = ref(false)
 const isDisabled = computed(() => isRuleDisabled(props.rule))
 
 const isUpdateableRuleSet = computed(() => checkUpdateableRuleSet(props.rule))
+const canEditRules = computed(() => can('localRuleEdit'))
+
+const deleteRuleHandler = async () => {
+  try {
+    await deleteLiveRuleWithConfirm(props.rule, {
+      title: t('deleteRule'),
+      message: t('deleteRuleConfirm'),
+    })
+  } catch (e) {
+    notifyRequestError(e)
+  }
+}
 
 const updateRuleProviderClickHandler = async () => {
   if (isUpdating.value) return

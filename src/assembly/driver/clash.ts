@@ -1,17 +1,23 @@
 import {
+  appendRuleProviderItemsAPI,
   blockConnectionByIdAPI,
+  clearDNSRecordsAPI,
   createClashWebSocket,
   deleteFixedProxyAPI,
   deleteStorageAPI,
   disconnectAllClashAPI,
   disconnectClashByIdAPI,
   fetchClashVersion,
+  fetchDNSPoliciesAPI,
+  fetchDNSRecordsAPI,
   fetchHonkStatsAPI,
   fetchProxiesAPI,
   fetchProxyGroupLatencyAPI,
   fetchProxyLatencyAPI,
   fetchProxyProviderAPI,
   fetchProxyProviderLatencyAPI,
+  fetchRawRulesAPI,
+  fetchRuleProviderContentAPI,
   fetchRuleProvidersAPI,
   fetchRulesAPI,
   fetchSmartWeightsAPI,
@@ -20,10 +26,12 @@ import {
   flushSmartGroupWeightsAPI,
   getConfigsAPI,
   getStorageAPI,
+  insertLiveRuleAPI,
   patchConfigsAPI,
   probeClashChannel,
   proxyProviderHealthCheckAPI,
   queryDNSAPI,
+  quickAddDNSPolicyAPI,
   reloadConfigsAPI,
   restartCoreAPI,
   selectProxyAPI,
@@ -31,15 +39,18 @@ import {
   toggleRuleDisabledAPI,
   toggleRuleDisabledRefindAPI,
   updateConfigsAPI,
+  updateDNSPoliciesAPI,
   updateGeoDataAPI,
+  updateLiveRulesAPI,
   updateProxyProviderAPI,
   updateRuleProviderAPI,
+  updateRuleProviderContentAPI,
   upgradeCoreAPI,
   upgradeUIAPI,
 } from '@/api/clash'
 import { proxyMap } from '@/assembly/proxies/state'
 import { PROXY_TYPE } from '@/constant'
-import type { ClashConnectionRawMessage, Connection, Log } from '@/types'
+import type { ClashConnectionRawMessage, Connection, DNSRecord, Log } from '@/types'
 import { head } from 'lodash'
 import { shallowRef, watch } from 'vue'
 import type {
@@ -225,6 +236,35 @@ export const clashDriver: Driver = {
 
       await toggleRuleDisabledAPI({ [rule.index]: disabled })
     },
+    fetchRaw: async () => (await fetchRawRulesAPI()).data,
+    updateLive: async (payload) => (await updateLiveRulesAPI(payload)).data,
+    insertLive: async (payload) => (await insertLiveRuleAPI(payload)).data,
+    fetchProviderContent: async (name) => (await fetchRuleProviderContentAPI(name)).data,
+    updateProviderContent: async (name, payload) =>
+      (await updateRuleProviderContentAPI(name, payload)).data,
+    appendProviderItems: async (name, payload) =>
+      (await appendRuleProviderItemsAPI(name, payload)).data,
+  },
+
+  dns: {
+    fetchRecords: async (params) => (await fetchDNSRecordsAPI(params)).data.records ?? [],
+    clearRecords: () => done(clearDNSRecordsAPI()),
+    subscribeRecords: (onRecord) => {
+      const ws = createClashWebSocket<DNSRecord>('dns/stream')
+      const unwatch = watch(ws.data, (data) => {
+        if (data) onRecord(data)
+      })
+
+      return {
+        close: () => {
+          unwatch()
+          ws.close()
+        },
+      }
+    },
+    fetchPolicies: async () => (await fetchDNSPoliciesAPI()).data,
+    updatePolicies: async (payload) => (await updateDNSPoliciesAPI(payload)).data,
+    quickAddPolicy: async (payload) => (await quickAddDNSPolicyAPI(payload)).data,
   },
 
   config: {

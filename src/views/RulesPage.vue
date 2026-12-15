@@ -12,6 +12,18 @@
     </div>
   </div>
   <div
+    v-else-if="isDnsLive"
+    class="relative size-full overflow-x-hidden"
+  >
+    <RulesCtrl />
+    <div
+      class="p-3"
+      :style="tracePadding"
+    >
+      <DnsLivePanel />
+    </div>
+  </div>
+  <div
     v-else
     :class="
       isRuleTable
@@ -48,7 +60,7 @@
           <div class="flex flex-col gap-2">
             <div
               v-for="rule in renderRules"
-              :key="rule.payload"
+              :key="`${rule.index}-${rule.payload}`"
               class="base-container"
             >
               <RuleCard
@@ -70,21 +82,26 @@
       </template>
       <template v-slot="{ item: rule }: { item: Rule }">
         <RuleCard
-          :key="rule.payload"
+          :key="`${rule.index}-${rule.payload}`"
           :rule="rule"
           :index="rules.indexOf(rule) + 1"
         />
       </template>
     </VirtualScroller>
   </div>
+  <RulesEditorDialog />
+  <RuleProviderEditorDialog />
 </template>
 
 <script setup lang="ts">
 import { renderRules, renderRulesProvider, rulesTabShow } from '@/store/rules'
 import VirtualScroller from '@/components/common/VirtualScroller.vue'
 import RulesCtrl from '@/components/controls/RulesCtrl'
+import DnsLivePanel from '@/components/rules/DnsLivePanel.vue'
 import RuleCard from '@/components/rules/RuleCard.vue'
 import RuleProvider from '@/components/rules/RuleProvider.vue'
+import RuleProviderEditorDialog from '@/components/rules/RuleProviderEditorDialog.vue'
+import RulesEditorDialog from '@/components/rules/RulesEditorDialog.vue'
 import DaeRoutingPanel from '@/components/dae/DaeRoutingPanel.vue'
 import RulesTable from '@/components/rules/RulesTable.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
@@ -101,6 +118,7 @@ const expandedRule = ref<string | null>(null)
 provide('expandedRule', expandedRule)
 
 const isTrace = computed(() => rulesTabShow.value === RULE_TAB_TYPE.TRACE && can('routingTrace'))
+const isDnsLive = computed(() => rulesTabShow.value === RULE_TAB_TYPE.DNS && can('dnsLive'))
 const isRuleTable = computed(() => ruleDisplayStyle.value === LIST_DISPLAY_STYLE.TABLE)
 const cardPadding = usePaddingForViews({
   offsetTop: 12,

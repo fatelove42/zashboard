@@ -223,6 +223,7 @@ import {
   getConnectionDisplayValue,
 } from '@/assembly/connections'
 import { useConnections } from '@/composables/use-connections'
+import { openQuickPolicyForConnection } from '@/composables/use-quick-policy'
 import {
   CONNECTION_GROUPABLE_KEYS,
   CONNECTION_TAB_TYPE,
@@ -267,6 +268,7 @@ import {
   MagnifyingGlassPlusIcon,
   MapPinIcon,
   NoSymbolIcon,
+  PlusIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 import {
@@ -338,51 +340,80 @@ const columnDefinitions: ColumnDef<Connection>[] = [
     enableSorting: false,
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.Close,
     cell: ({ row }) => {
-      if (isClosedConnection(row.original) || !can('connectionsClose')) {
-        return null
-      }
+      const canQuickPolicy = can('localRuleEdit') || can('dnsPolicyEdit')
+      const closed = isClosedConnection(row.original)
+      const btns: VNode[] = []
 
-      const closeButton = h(
-        'button',
-        {
-          class: 'btn btn-xs btn-circle',
-          onClick: (e) => {
-            const connection = row.original
+      if (!closed && can('connectionsClose')) {
+        btns.push(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-xs btn-circle',
+              onClick: (e: MouseEvent) => {
+                const connection = row.original
 
-            e.stopPropagation()
-            disconnectById(connection.id).catch(notifyRequestError)
-          },
-        },
-        [
-          h(XMarkIcon, {
-            class: 'h-4 w-4',
-          }),
-        ],
-      )
-
-      if (getConnectionSmartBlock(row.original) === 'normal') {
-        const degradeButton = h(
-          'button',
-          {
-            class: 'btn btn-xs btn-circle',
-            onClick: (e) => {
-              const connection = row.original
-
-              e.stopPropagation()
-              blockConnectionById(connection.id).catch(notifyRequestError)
+                e.stopPropagation()
+                disconnectById(connection.id).catch(notifyRequestError)
+              },
             },
-          },
-          [
-            h(NoSymbolIcon, {
-              class: 'h-4 w-4',
-            }),
-          ],
+            [
+              h(XMarkIcon, {
+                class: 'h-4 w-4',
+              }),
+            ],
+          ),
         )
 
-        return h('div', { class: 'flex gap-1' }, [closeButton, degradeButton])
+        if (getConnectionSmartBlock(row.original) === 'normal') {
+          btns.push(
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'btn btn-xs btn-circle',
+                onClick: (e: MouseEvent) => {
+                  const connection = row.original
+
+                  e.stopPropagation()
+                  blockConnectionById(connection.id).catch(notifyRequestError)
+                },
+              },
+              [
+                h(NoSymbolIcon, {
+                  class: 'h-4 w-4',
+                }),
+              ],
+            ),
+          )
+        }
       }
 
-      return closeButton
+      if (canQuickPolicy) {
+        btns.push(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-xs btn-circle',
+              title: t('quickAddPolicy'),
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation()
+                openQuickPolicyForConnection(row.original)
+              },
+            },
+            [
+              h(PlusIcon, {
+                class: 'h-3.5 w-3.5',
+              }),
+            ],
+          ),
+        )
+      }
+
+      if (btns.length === 0) return null
+      return h('div', { class: 'flex gap-1' }, btns)
     },
   },
   {
@@ -599,7 +630,11 @@ const tanstackTable = useVueTable({
         ...Object.fromEntries(
           connectionTableColumns.value
             .filter(
-              (key) => key !== CONNECTIONS_TABLE_ACCESSOR_KEY.Close || !isClosedOnlyView.value,
+              (key) =>
+                key !== CONNECTIONS_TABLE_ACCESSOR_KEY.Close ||
+                !isClosedOnlyView.value ||
+                can('localRuleEdit') ||
+                can('dnsPolicyEdit'),
             )
             .map((key) => [key, true]),
         ),

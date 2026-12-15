@@ -48,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import { can } from '@/assembly/backend'
 import { renderRules, renderRulesProvider, rulesFilter, rulesTabShow } from '@/store/rules'
 import DialogWrapper from '@/components/common/DialogWrapper.vue'
 import HighlightText from '@/components/common/HighlightText.vue'
@@ -56,7 +57,9 @@ import VirtualTable from '@/components/common/VirtualTable.vue'
 import ProxyGroupPanel from '@/components/proxies/ProxyGroupPanel.vue'
 import { proxyGroupList } from '@/assembly/proxies'
 import { fetchRules, rules, updateRuleProvider } from '@/assembly/rules'
+import { openRuleProviderEditor, openRulesEditor } from '@/composables/use-quick-policy'
 import { useRuleHitTooltip } from '@/composables/use-rule-hit-tooltip'
+import { deleteLiveRuleWithConfirm, isEditableLocalRuleProvider } from '@/helper/rule-policy'
 import {
   EMPTY_CELL,
   formatRuleHitCount,
@@ -70,7 +73,7 @@ import { notifyRequestError } from '@/helper/request-error'
 import { fromNow, PROXIES_PARENT_CLASS } from '@/helper/utils'
 import { displayLatencyInRule, displayNowNodeInRule } from '@/store/settings'
 import type { Rule, RuleProvider } from '@/types'
-import { ArrowPathIcon } from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, PencilSquareIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import type { ColumnDef } from '@tanstack/vue-table'
 import dayjs from 'dayjs'
 import { computed, h, ref } from 'vue'
@@ -280,11 +283,54 @@ const ruleColumns: ColumnDef<Rule>[] = [
     header: () => t('actions'),
     id: 'actions',
     enableSorting: false,
-    cell: ({ row }) =>
-      isUpdateableRuleSet(row.original)
-        ? updateButton(row.original.payload, () => updateProviderHandler(row.original.payload))
-        : null,
-    meta: { cellClass: 'w-20' },
+    cell: ({ row }) => {
+      const rule = row.original
+      const btns = []
+
+      if (isUpdateableRuleSet(rule)) {
+        btns.push(updateButton(rule.payload, () => updateProviderHandler(rule.payload)))
+      }
+      if (can('localRuleEdit')) {
+        btns.push(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-circle btn-ghost btn-xs',
+              title: t('liveEditRules'),
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation()
+                openRulesEditor({ index: rule.index })
+              },
+            },
+            [h(PencilSquareIcon, { class: 'h-3.5 w-3.5 opacity-60' })],
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-circle btn-ghost btn-xs text-error',
+              title: t('deleteRule'),
+              onClick: async (e: MouseEvent) => {
+                e.stopPropagation()
+                try {
+                  await deleteLiveRuleWithConfirm(rule, {
+                    title: t('deleteRule'),
+                    message: t('deleteRuleConfirm'),
+                  })
+                } catch (err) {
+                  notifyRequestError(err)
+                }
+              },
+            },
+            [h(TrashIcon, { class: 'h-3.5 w-3.5 opacity-70' })],
+          ),
+        )
+      }
+
+      return btns.length ? h('div', { class: 'flex items-center gap-0.5' }, btns) : null
+    },
+    meta: { cellClass: 'w-28' },
   },
 ]
 
@@ -339,11 +385,34 @@ const providerColumns: ColumnDef<RuleProvider>[] = [
     header: () => t('actions'),
     id: 'actions',
     enableSorting: false,
-    cell: ({ row }) =>
-      row.original.vehicleType === 'Inline'
-        ? null
-        : updateButton(row.original.name, () => updateProviderHandler(row.original.name)),
-    meta: { cellClass: 'w-20' },
+    cell: ({ row }) => {
+      const provider = row.original
+      const btns = []
+
+      if (can('localRuleEdit') && isEditableLocalRuleProvider(provider)) {
+        btns.push(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-circle btn-ghost btn-xs',
+              title: t('editRuleProvider'),
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation()
+                openRuleProviderEditor(provider.name)
+              },
+            },
+            [h(PencilSquareIcon, { class: 'h-3.5 w-3.5 opacity-70' })],
+          ),
+        )
+      }
+      if (provider.vehicleType !== 'Inline') {
+        btns.push(updateButton(provider.name, () => updateProviderHandler(provider.name)))
+      }
+
+      return btns.length ? h('div', { class: 'flex items-center gap-0.5' }, btns) : null
+    },
+    meta: { cellClass: 'w-24' },
   },
 ]
 </script>

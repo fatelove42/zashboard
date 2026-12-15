@@ -91,6 +91,7 @@ export type Rule = {
   uuid: string
   disabled?: boolean
   index: number
+  raw?: string
   extra?: {
     disabled: false
     hitAt: string
@@ -108,6 +109,105 @@ export type RuleProvider = {
   type: string
   updatedAt: string
   vehicleType: string
+  editable?: boolean
+}
+
+export type RawRulesState = {
+  rules: string[]
+  editable: boolean
+  persistable: boolean
+  path?: string
+  hash: string
+  reason?: string
+  count: number
+}
+
+export type InsertRulePosition = 'top' | 'before_index' | 'before_match' | 'bottom'
+
+export type InsertRuleRequest = {
+  rule: string
+  position?: InsertRulePosition
+  index?: number
+  deduplicate?: boolean
+  persist?: boolean
+}
+
+export type InsertRuleResult = RawRulesState & {
+  inserted: boolean
+  moved: boolean
+  index: number
+}
+
+export type RuleProviderContent = {
+  name: string
+  behavior: string
+  format: string
+  vehicleType: string
+  editable: boolean
+  path?: string
+  content: string
+  items: string[]
+  hash: string
+  ruleCount: number
+  updatedAt: string
+}
+
+export type DNSRecord = {
+  id: number
+  time: string
+  domain: string
+  qType: string
+  source: 'inbound' | 'internal' | string
+  dnsType: 'host' | 'fakeip' | 'cache' | 'raw' | string
+  rcode: string
+  answers: string[]
+  elapsedMs: number
+  error?: string
+}
+
+export type NameServerPolicyEntry = {
+  pattern: string
+  servers: string[]
+}
+
+export type HostEntry = {
+  domain: string
+  values: string[]
+}
+
+export type DNSPoliciesState = {
+  dnsEnabled: boolean
+  enhancedMode: string
+  useHosts: boolean
+  fakeIpFilterMode: string
+  nameserverPolicy: NameServerPolicyEntry[]
+  fakeIpFilter: string[]
+  hosts: HostEntry[]
+  availableServers: string[]
+  editable: boolean
+  persistable: boolean
+  path?: string
+  hash: string
+  reason?: string
+}
+
+export type UpdateDNSPoliciesRequest = {
+  nameserverPolicy?: NameServerPolicyEntry[]
+  fakeIpFilter?: string[]
+  hosts?: HostEntry[]
+  persist?: boolean
+  clearCache?: boolean
+  hash?: string
+}
+
+export type QuickDNSPolicyRequest = {
+  kind: 'nameserver-policy' | 'fake-ip-filter' | 'hosts'
+  pattern: string
+  values?: string[]
+  position?: 'top' | 'bottom'
+  replace?: boolean
+  persist?: boolean
+  clearCache?: boolean
 }
 
 export type ClashConnectionRawMessage = {

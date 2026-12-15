@@ -135,6 +135,7 @@ export enum LIST_DISPLAY_STYLE {
 export enum RULE_TAB_TYPE {
   RULES = 'rules',
   PROVIDER = 'ruleProvider',
+  DNS = 'dnsLive',
   TRACE = 'daeRoutingTrace',
 }
 

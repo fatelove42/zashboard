@@ -31,36 +31,52 @@
       <span class="text-base-content/50 text-xs">
         {{ $t('updated') }} {{ fromNow(ruleProvider.updatedAt) }}
       </span>
-      <button
-        v-if="ruleProvider.vehicleType !== 'Inline'"
-        :class="
-          twMerge('btn btn-circle btn-ghost btn-xs sm:ml-1.5', isUpdating ? 'animate-spin' : '')
-        "
-        @click="updateRuleProviderClickHandler"
-      >
-        <ArrowPathIcon class="h-3.5 w-3.5 opacity-60" />
-      </button>
+      <div class="flex items-center gap-0.5 sm:ml-1.5">
+        <button
+          v-if="canEditProvider"
+          type="button"
+          class="btn btn-circle btn-ghost btn-xs"
+          :title="$t('editRuleProvider')"
+          @click="openRuleProviderEditor(ruleProvider.name)"
+        >
+          <PencilSquareIcon class="h-3.5 w-3.5 opacity-70" />
+        </button>
+        <button
+          v-if="ruleProvider.vehicleType !== 'Inline'"
+          type="button"
+          :class="twMerge('btn btn-circle btn-ghost btn-xs', isUpdating ? 'animate-spin' : '')"
+          @click="updateRuleProviderClickHandler"
+        >
+          <ArrowPathIcon class="h-3.5 w-3.5 opacity-60" />
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { can } from '@/assembly/backend'
 import { rulesFilter } from '@/store/rules'
 import { updateRuleProvider } from '@/assembly/rules'
 import HighlightText from '@/components/common/HighlightText.vue'
 import { useBounceOnVisible } from '@/composables/use-bounce-on-visible'
+import { openRuleProviderEditor } from '@/composables/use-quick-policy'
 import { notifyRequestError } from '@/helper/request-error'
+import { isEditableLocalRuleProvider } from '@/helper/rule-policy'
 import { fromNow } from '@/helper/utils'
 import { fetchRules } from '@/assembly/rules'
 import type { RuleProvider } from '@/types'
-import { ArrowPathIcon } from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 const isUpdating = ref(false)
 const props = defineProps<{
   ruleProvider: RuleProvider
   index: number
 }>()
+const canEditProvider = computed(
+  () => can('localRuleEdit') && isEditableLocalRuleProvider(props.ruleProvider),
+)
 
 const updateRuleProviderClickHandler = async () => {
   if (isUpdating.value) return

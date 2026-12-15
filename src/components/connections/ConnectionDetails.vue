@@ -6,16 +6,28 @@
     box-class="max-w-160"
   >
     <template #title-right>
-      <button
-        v-if="sourceIP"
-        type="button"
-        class="btn btn-ghost btn-xs absolute top-2 right-10"
-        :title="$t('sourceIPLabels')"
-        @click="sourceIPDialogVisible = true"
-      >
-        <PencilSquareIcon class="h-4 w-4" />
-        <span>{{ $t('sourceIPLabels') }}</span>
-      </button>
+      <div class="absolute top-2 right-10 flex items-center gap-1">
+        <button
+          v-if="infoConn && (can('localRuleEdit') || can('dnsPolicyEdit'))"
+          type="button"
+          class="btn btn-primary btn-xs"
+          :title="$t('quickAddPolicy')"
+          @click="openQuickPolicyForConnection(infoConn)"
+        >
+          <PlusIcon class="h-3.5 w-3.5" />
+          <span>{{ $t('quickAddPolicy') }}</span>
+        </button>
+        <button
+          v-if="sourceIP"
+          type="button"
+          class="btn btn-ghost btn-xs"
+          :title="$t('sourceIPLabels')"
+          @click="sourceIPDialogVisible = true"
+        >
+          <PencilSquareIcon class="h-4 w-4" />
+          <span>{{ $t('sourceIPLabels') }}</span>
+        </button>
+      </div>
     </template>
 
     <div class="flex h-[70dvh] max-h-[70dvh] flex-col overflow-hidden">
@@ -183,6 +195,7 @@ import SegmentedControl, { type SegmentOption } from '@/components/common/Segmen
 import ProxyGroupPanel from '@/components/proxies/ProxyGroupPanel.vue'
 import SourceIPLabels from '@/components/settings/connections/SourceIPLabels.vue'
 import { useConnections } from '@/composables/use-connections'
+import { openQuickPolicyForConnection } from '@/composables/use-quick-policy'
 import { CONNECTIONS_TABLE_ACCESSOR_KEY } from '@/constant'
 import { getConnectionChains, getConnectionSourceIP, getDestinationFromConnection } from '@/helper'
 import { getRequestErrorMessage } from '@/helper/request-error'
@@ -192,6 +205,7 @@ import {
   ArrowRightCircleIcon,
   MapPinIcon,
   PencilSquareIcon,
+  PlusIcon,
   ServerIcon,
 } from '@heroicons/vue/24/outline'
 import type { DaeConnectionRawMessage, DaeFlowStep } from '@/types'

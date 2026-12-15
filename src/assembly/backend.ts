@@ -12,8 +12,19 @@ export enum Core {
 
 export const core = ref<Core>(Core.Unknown)
 
+export const liveEditCaps = ref({
+  localRuleEdit: false,
+  dnsLive: false,
+  dnsPolicyEdit: false,
+})
+
 export const resetCore = () => {
   core.value = Core.Unknown
+  liveEditCaps.value = {
+    localRuleEdit: false,
+    dnsLive: false,
+    dnsPolicyEdit: false,
+  }
 }
 
 const isNonMihomoCore = computed(
@@ -65,6 +76,9 @@ export type Cap =
   | 'entryManage'
   | 'groupConfigPatch'
   | 'lifecycleControl'
+  | 'localRuleEdit'
+  | 'dnsLive'
+  | 'dnsPolicyEdit'
 
 type Caps = Partial<Record<Cap, boolean>>
 
@@ -100,6 +114,9 @@ const clashCaps = computed<Caps>(() => {
     connectionsClose: true,
     customTestUrl: true,
     nodeLatencyTest: true,
+    localRuleEdit: liveEditCaps.value.localRuleEdit,
+    dnsLive: liveEditCaps.value.dnsLive,
+    dnsPolicyEdit: liveEditCaps.value.dnsPolicyEdit,
   }
 })
 

@@ -4,6 +4,7 @@ import { can } from './backend'
 import { fetchConfigs } from './config'
 import { initConnections, stopConnections } from './connections'
 import { fetchDaeRuntime } from './dae'
+import { stopDNSRecordsStream } from './dns'
 import { driver } from './driver'
 import { initLogs, stopLogs } from './logs'
 import { initSatistic, stopSatistic } from './overview'
@@ -47,6 +48,7 @@ const initEvents = () => {
 export const startBackendSession = async () => {
   stopConnections()
   stopLogs()
+  stopDNSRecordsStream()
   stopSatistic()
   stopEvents()
   driver().reset?.()

@@ -4,13 +4,21 @@ import { activeBackend } from '@/store/setup'
 import type {
   Backend,
   Config,
+  DNSPoliciesState,
   DNSQuery,
+  DNSRecord,
   HonkStats,
+  InsertRuleRequest,
+  InsertRuleResult,
   NodeRank,
   Proxy,
   ProxyProvider,
+  QuickDNSPolicyRequest,
+  RawRulesState,
   Rule,
   RuleProvider,
+  RuleProviderContent,
+  UpdateDNSPoliciesRequest,
 } from '@/types'
 import axios from 'axios'
 import { debounce } from 'lodash'
@@ -149,7 +157,8 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
     data.value = JSON.parse(message)
   }
 
-  websocket.onmessage = url === 'logs' ? messageHandler : debounce(messageHandler, 100)
+  websocket.onmessage =
+    url === 'logs' || url === 'dns/stream' ? messageHandler : debounce(messageHandler, 100)
 
   return {
     data,
@@ -284,4 +293,64 @@ export const fetchHonkStatsAPI = () => axios.get<HonkStats>('/stats')
 
 export const toggleRuleDisabledRefindAPI = (uuid: string) => {
   return axios.put(`/rules/${encodeURIComponent(uuid)}`)
+}
+
+export const fetchRawRulesAPI = () => {
+  return axios.get<RawRulesState>('/rules/raw')
+}
+
+export const updateLiveRulesAPI = (payload: {
+  rules: string[]
+  persist?: boolean
+  hash?: string
+}) => {
+  return axios.put<RawRulesState>('/rules', payload)
+}
+
+export const insertLiveRuleAPI = (payload: InsertRuleRequest) => {
+  return axios.post<InsertRuleResult>('/rules/insert', payload)
+}
+
+export const fetchRuleProviderContentAPI = (name: string) => {
+  return axios.get<RuleProviderContent>(`/providers/rules/${encodeURIComponent(name)}/content`)
+}
+
+export const updateRuleProviderContentAPI = (
+  name: string,
+  payload: { content?: string; items?: string[]; hash?: string },
+) => {
+  return axios.put<RuleProviderContent>(
+    `/providers/rules/${encodeURIComponent(name)}/content`,
+    payload,
+  )
+}
+
+export const appendRuleProviderItemsAPI = (
+  name: string,
+  payload: { items: string[]; deduplicate?: boolean },
+) => {
+  return axios.post<{ added: number; provider: RuleProviderContent }>(
+    `/providers/rules/${encodeURIComponent(name)}/items`,
+    payload,
+  )
+}
+
+export const fetchDNSRecordsAPI = (params?: { limit?: number; q?: string; type?: string }) => {
+  return axios.get<{ records: DNSRecord[] }>('/dns/records', { params })
+}
+
+export const clearDNSRecordsAPI = () => {
+  return axios.delete('/dns/records')
+}
+
+export const fetchDNSPoliciesAPI = () => {
+  return axios.get<DNSPoliciesState>('/dns/policies')
+}
+
+export const updateDNSPoliciesAPI = (payload: UpdateDNSPoliciesRequest) => {
+  return axios.put<DNSPoliciesState>('/dns/policies', payload)
+}
+
+export const quickAddDNSPolicyAPI = (payload: QuickDNSPolicyRequest) => {
+  return axios.post<DNSPoliciesState>('/dns/policies/quick', payload)
 }

@@ -1,6 +1,7 @@
 import { can } from '@/assembly/backend'
 import { fetchRules, ruleProviderList, rules, updateRuleProvider } from '@/assembly/rules'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
+import { openQuickPolicyCustom, openRulesEditor } from '@/composables/use-quick-policy'
 import { LIST_DISPLAY_STYLE, RULE_TAB_TYPE } from '@/constant'
 import { showNotification } from '@/helper/notification'
 import { rulesFilter, rulesTabShow } from '@/store/rules'
@@ -10,7 +11,12 @@ import {
   displayNowNodeInRule,
   ruleDisplayStyle,
 } from '@/store/settings'
-import { ArrowPathIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
+import {
+  ArrowPathIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  WrenchScrewdriverIcon,
+} from '@heroicons/vue/24/outline'
 import { computed, defineComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CtrlsBar from '../common/CtrlsBar.vue'
@@ -29,7 +35,7 @@ export default defineComponent({
     const hasProviders = computed(() => {
       return can('ruleProviders') && ruleProviderList.value.length > 0
     })
-    const showTabs = computed(() => hasProviders.value || can('routingTrace'))
+    const showTabs = computed(() => hasProviders.value || can('routingTrace') || can('dnsLive'))
 
     const handlerClickUpgradeAllProviders = async () => {
       if (isUpgrading.value) return
@@ -71,7 +77,12 @@ export default defineComponent({
 
     const tabsWithNumbers = computed(() =>
       Object.values(RULE_TAB_TYPE)
-        .filter((type) => type !== RULE_TAB_TYPE.TRACE || can('routingTrace'))
+        .filter((type) => {
+          if (type === RULE_TAB_TYPE.TRACE) return can('routingTrace')
+          if (type === RULE_TAB_TYPE.DNS) return can('dnsLive')
+          if (type === RULE_TAB_TYPE.PROVIDER) return hasProviders.value
+          return true
+        })
         .map((type) => ({ type, count: counts[type]?.() })),
     )
 
@@ -89,11 +100,39 @@ export default defineComponent({
       )
       const upgradeAllIcon = rulesTabShow.value === RULE_TAB_TYPE.PROVIDER && (
         <button
+          type="button"
           class="btn btn-circle btn-sm"
           onClick={handlerClickUpgradeAllProviders}
         >
           <ArrowPathIcon class={['h-4 w-4', isUpgrading.value && 'animate-spin']} />
         </button>
+      )
+
+      const liveEditButtons = can('localRuleEdit') && (
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="btn btn-sm btn-primary gap-1"
+            title={t('quickAddRule')}
+            onClick={() =>
+              openQuickPolicyCustom(rulesTabShow.value === RULE_TAB_TYPE.DNS ? 'dns' : 'rule')
+            }
+          >
+            <PlusIcon class="h-4 w-4" />
+            <span class="hidden sm:inline">{t('quickAddRule')}</span>
+          </button>
+          {rulesTabShow.value === RULE_TAB_TYPE.RULES && (
+            <button
+              type="button"
+              class="btn btn-sm btn-soft gap-1"
+              title={t('liveEditRules')}
+              onClick={() => openRulesEditor()}
+            >
+              <PencilSquareIcon class="h-4 w-4" />
+              <span class="hidden sm:inline">{t('liveEditRules')}</span>
+            </button>
+          )}
+        </div>
       )
 
       const isTrace = rulesTabShow.value === RULE_TAB_TYPE.TRACE
@@ -174,6 +213,7 @@ export default defineComponent({
           )}
           <div class="flex w-full items-center gap-2">
             {searchInput}
+            {liveEditButtons}
             {settingsModal}
           </div>
         </div>
@@ -182,6 +222,7 @@ export default defineComponent({
           {showTabs.value && tabs}
           {searchInput}
           <div class="flex-1"></div>
+          {liveEditButtons}
           {upgradeAllIcon}
           {settingsModal}
         </div>

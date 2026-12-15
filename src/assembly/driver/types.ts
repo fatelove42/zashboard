@@ -5,14 +5,22 @@ import type {
   Config,
   Connection,
   ConnectionRawMessage,
+  DNSPoliciesState,
   DNSQuery,
+  DNSRecord,
   HonkStats,
+  InsertRuleRequest,
+  InsertRuleResult,
   Log,
   NodeRank,
   Proxy,
   ProxyProvider,
+  QuickDNSPolicyRequest,
+  RawRulesState,
   Rule,
   RuleProvider,
+  RuleProviderContent,
+  UpdateDNSPoliciesRequest,
 } from '@/types'
 import type { ShallowRef } from 'vue'
 
@@ -136,6 +144,31 @@ export interface RulesDriver {
   fetch(): Promise<RulesPayload>
   updateProvider(name: string): Promise<void>
   toggleDisabled(rule: Rule, disabled: boolean): Promise<void>
+  fetchRaw?(): Promise<RawRulesState>
+  updateLive?(payload: {
+    rules: string[]
+    persist?: boolean
+    hash?: string
+  }): Promise<RawRulesState>
+  insertLive?(payload: InsertRuleRequest): Promise<InsertRuleResult>
+  fetchProviderContent?(name: string): Promise<RuleProviderContent>
+  updateProviderContent?(
+    name: string,
+    payload: { content?: string; items?: string[]; hash?: string },
+  ): Promise<RuleProviderContent>
+  appendProviderItems?(
+    name: string,
+    payload: { items: string[]; deduplicate?: boolean },
+  ): Promise<{ added: number; provider: RuleProviderContent }>
+}
+
+export interface DnsDriver {
+  fetchRecords(params?: { limit?: number; q?: string; type?: string }): Promise<DNSRecord[]>
+  clearRecords(): Promise<void>
+  subscribeRecords(onRecord: (record: DNSRecord) => void): Subscription
+  fetchPolicies(): Promise<DNSPoliciesState>
+  updatePolicies(payload: UpdateDNSPoliciesRequest): Promise<DNSPoliciesState>
+  quickAddPolicy(payload: QuickDNSPolicyRequest): Promise<DNSPoliciesState>
 }
 
 export interface ConfigDriver {
@@ -169,6 +202,7 @@ export interface Driver {
   events?: EventsDriver
   proxies: ProxiesDriver
   rules: RulesDriver
+  dns?: DnsDriver
   config: ConfigDriver
   logs: LogsDriver
   connections: ConnectionsDriver

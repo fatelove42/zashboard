@@ -1,9 +1,16 @@
-import type { Rule, RuleProvider } from '@/types'
+import type {
+  InsertRuleRequest,
+  RawRulesState,
+  Rule,
+  RuleProvider,
+  RuleProviderContent,
+} from '@/types'
 import { ref } from 'vue'
 import { driver } from './driver'
 
 export const rules = ref<Rule[]>([])
 export const ruleProviderList = ref<RuleProvider[]>([])
+export const rawRulesState = ref<RawRulesState | null>(null)
 
 export const fetchRules = async () => {
   const payload = await driver().rules.fetch()
@@ -16,3 +23,72 @@ export const toggleRuleDisabled = (rule: Rule, disabled: boolean) =>
   driver().rules.toggleDisabled(rule, disabled)
 
 export const updateRuleProvider = (name: string) => driver().rules.updateProvider(name)
+
+export const fetchRawRules = async (): Promise<RawRulesState> => {
+  const fn = driver().rules.fetchRaw
+
+  if (!fn) throw new Error('Backend does not support live rule editing')
+  const state = await fn()
+
+  rawRulesState.value = state
+  return state
+}
+
+export const updateLiveRules = async (payload: {
+  rules: string[]
+  persist?: boolean
+  hash?: string
+}): Promise<RawRulesState> => {
+  const fn = driver().rules.updateLive
+
+  if (!fn) throw new Error('Backend does not support live rule editing')
+  const state = await fn(payload)
+
+  rawRulesState.value = state
+  await fetchRules()
+  return state
+}
+
+export const insertLiveRule = async (payload: InsertRuleRequest) => {
+  const fn = driver().rules.insertLive
+
+  if (!fn) throw new Error('Backend does not support live rule editing')
+  const res = await fn(payload)
+
+  rawRulesState.value = res
+  await fetchRules()
+  return res
+}
+
+export const fetchRuleProviderContent = async (name: string): Promise<RuleProviderContent> => {
+  const fn = driver().rules.fetchProviderContent
+
+  if (!fn) throw new Error('Backend does not support rule provider editing')
+  return fn(name)
+}
+
+export const updateRuleProviderContent = async (
+  name: string,
+  payload: { content?: string; items?: string[]; hash?: string },
+): Promise<RuleProviderContent> => {
+  const fn = driver().rules.updateProviderContent
+
+  if (!fn) throw new Error('Backend does not support rule provider editing')
+  const res = await fn(name, payload)
+
+  await fetchRules()
+  return res
+}
+
+export const appendRuleProviderItems = async (
+  name: string,
+  payload: { items: string[]; deduplicate?: boolean },
+) => {
+  const fn = driver().rules.appendProviderItems
+
+  if (!fn) throw new Error('Backend does not support rule provider editing')
+  const res = await fn(name, payload)
+
+  await fetchRules()
+  return res
+}

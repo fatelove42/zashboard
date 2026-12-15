@@ -8,7 +8,7 @@ import { autoUpgradeCore, autoUpgradeDashboard, checkUpgradeCore } from '@/store
 import { activeBackend } from '@/store/setup'
 import type { Backend } from '@/types'
 import { computed, nextTick, ref } from 'vue'
-import { can, core, Core, resetCore } from './backend'
+import { can, core, Core, liveEditCaps, resetCore } from './backend'
 import { fetchCapabilities, resetCapabilities } from './capabilities'
 import { driver } from './driver'
 
@@ -95,6 +95,20 @@ const probeBackendVersion = async (backend: Backend) => {
 
   if (backend.type === 'dae') {
     await fetchCapabilities()
+  } else {
+    const currentDriver = driver()
+    const [rawRes, dnsRes] = await Promise.allSettled([
+      currentDriver.rules.fetchRaw?.() ?? Promise.reject(new Error('unsupported')),
+      currentDriver.dns?.fetchPolicies() ?? Promise.reject(new Error('unsupported')),
+    ])
+
+    if (activeBackend.value?.uuid !== backend.uuid) return
+
+    liveEditCaps.value = {
+      localRuleEdit: rawRes.status === 'fulfilled' && rawRes.value.editable === true,
+      dnsLive: dnsRes.status === 'fulfilled',
+      dnsPolicyEdit: dnsRes.status === 'fulfilled' && dnsRes.value.editable === true,
+    }
   }
 
   backendProbe.value = {
