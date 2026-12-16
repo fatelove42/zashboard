@@ -4,8 +4,10 @@ import {
   clearDNSRecordsAPI,
   createClashWebSocket,
   createLiveProxyGroupAPI,
+  createLiveRuleProviderAPI,
   deleteFixedProxyAPI,
   deleteLiveProxyGroupAPI,
+  deleteLiveRuleProviderAPI,
   deleteStorageAPI,
   disconnectAllClashAPI,
   disconnectClashByIdAPI,
@@ -19,6 +21,7 @@ import {
   fetchProxyProviderAPI,
   fetchProxyProviderLatencyAPI,
   fetchRawProxyGroupsAPI,
+  fetchRawRuleProvidersAPI,
   fetchRawRulesAPI,
   fetchRuleProviderContentAPI,
   fetchRuleProvidersAPI,
@@ -253,6 +256,10 @@ export const clashDriver: Driver = {
       (await updateRuleProviderContentAPI(name, payload)).data,
     appendProviderItems: async (name, payload) =>
       (await appendRuleProviderItemsAPI(name, payload)).data,
+    fetchRawProviders: async () => (await fetchRawRuleProvidersAPI()).data,
+    createProvider: async (payload) => (await createLiveRuleProviderAPI(payload)).data,
+    deleteProvider: async (name, persist = true) =>
+      (await deleteLiveRuleProviderAPI(name, persist)).data,
   },
 
   dns: {

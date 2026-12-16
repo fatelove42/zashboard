@@ -4,6 +4,7 @@ import { activeBackend } from '@/store/setup'
 import type {
   Backend,
   Config,
+  CreateRuleProviderRequest,
   DNSPoliciesState,
   DNSQuery,
   DNSRecord,
@@ -15,6 +16,7 @@ import type {
   ProxyProvider,
   QuickDNSPolicyRequest,
   RawProxyGroupsState,
+  RawRuleProvidersState,
   RawRulesState,
   Rule,
   RuleProvider,
@@ -371,6 +373,20 @@ export const updateLiveProxyGroupAPI = (name: string, payload: SaveProxyGroupReq
 
 export const deleteLiveProxyGroupAPI = (name: string, persist = true) => {
   return axios.delete<RawProxyGroupsState>(`/group/${encodeURIComponent(name)}`, {
+    params: { persist },
+  })
+}
+
+export const fetchRawRuleProvidersAPI = () => {
+  return axios.get<RawRuleProvidersState>('/providers/rules/raw')
+}
+
+export const createLiveRuleProviderAPI = (payload: CreateRuleProviderRequest) => {
+  return axios.post<RawRuleProvidersState>('/providers/rules', payload)
+}
+
+export const deleteLiveRuleProviderAPI = (name: string, persist = true) => {
+  return axios.delete<RawRuleProvidersState>(`/providers/rules/${encodeURIComponent(name)}`, {
     params: { persist },
   })
 }

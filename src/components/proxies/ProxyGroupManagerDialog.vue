@@ -160,10 +160,7 @@
                 autocapitalize="none"
                 spellcheck="false"
                 :aria-invalid="nameInvalid ? 'true' : 'false'"
-                @input="
-                  nameInvalid = false
-                  errorMsg = ''
-                "
+                @input="onGroupNameInput"
               />
             </div>
 
@@ -480,6 +477,10 @@ const errorRef = ref<HTMLElement>()
 const searchText = ref('')
 const memberSearch = ref('')
 const nameInvalid = ref(false)
+const onGroupNameInput = () => {
+  nameInvalid.value = false
+  errorMsg.value = ''
+}
 
 const groups = ref<RawProxyGroup[]>([])
 const availableProxies = ref<string[]>([])

@@ -715,6 +715,17 @@ const zh: LANG_MESSAGE = {
   proxyGroupTolerance: '容差（毫秒）',
   proxyGroupHidden: '隐藏该策略组（hidden）',
   proxyGroupIcon: '图标 URL（icon）',
+  createRuleProvider: '新建规则集',
+  deleteRuleProvider: '删除规则集',
+  deleteRuleProviderConfirm:
+    '确认删除规则集「{name}」？若仍有规则或 DNS 策略引用它，删除将被拦截。',
+  ruleProviderCreated: '规则集已创建并实时加载',
+  ruleProviderDeleted: '规则集已删除',
+  ruleProviderName: '规则集名称',
+  ruleProviderPath: '本地文件路径（相对运行目录）',
+  ruleProviderUrl: '远程订阅 URL',
+  ruleProviderInterval: '自动更新间隔（秒）',
+  ruleProviderPayload: '内联规则内容（每行一条）',
 }
 
 export default zh

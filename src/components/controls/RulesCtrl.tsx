@@ -24,12 +24,14 @@ import DialogWrapper from '../common/DialogWrapper.vue'
 import SegmentedControl from '../common/SegmentedControl.vue'
 import SelectInput from '../common/SelectInput.vue'
 import TextInput from '../common/TextInput.vue'
+import RuleProviderCreateDialog from '../rules/RuleProviderCreateDialog.vue'
 
 export default defineComponent({
   name: 'RulesCtrl',
   setup() {
     const { t } = useI18n()
     const settingsModel = ref(false)
+    const createProviderModel = ref(false)
     const isUpgrading = ref(false)
     const { isLargeCtrlsBar } = useCtrlsBar()
     const hasProviders = computed(() => {
@@ -110,17 +112,32 @@ export default defineComponent({
 
       const liveEditButtons = can('localRuleEdit') && (
         <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            class="btn btn-sm btn-primary gap-1"
-            title={t('quickAddRule')}
-            onClick={() =>
-              openQuickPolicyCustom(rulesTabShow.value === RULE_TAB_TYPE.DNS ? 'dns' : 'rule')
-            }
-          >
-            <PlusIcon class="h-4 w-4" />
-            <span class="hidden sm:inline">{t('quickAddRule')}</span>
-          </button>
+          {rulesTabShow.value === RULE_TAB_TYPE.PROVIDER ? (
+            <>
+              <button
+                type="button"
+                class="btn btn-sm btn-primary gap-1"
+                title={t('createRuleProvider')}
+                onClick={() => (createProviderModel.value = true)}
+              >
+                <PlusIcon class="h-4 w-4" />
+                <span class="hidden sm:inline">{t('createRuleProvider')}</span>
+              </button>
+              <RuleProviderCreateDialog v-model={createProviderModel.value} />
+            </>
+          ) : (
+            <button
+              type="button"
+              class="btn btn-sm btn-primary gap-1"
+              title={t('quickAddRule')}
+              onClick={() =>
+                openQuickPolicyCustom(rulesTabShow.value === RULE_TAB_TYPE.DNS ? 'dns' : 'rule')
+              }
+            >
+              <PlusIcon class="h-4 w-4" />
+              <span class="hidden sm:inline">{t('quickAddRule')}</span>
+            </button>
+          )}
           {rulesTabShow.value === RULE_TAB_TYPE.RULES && (
             <button
               type="button"

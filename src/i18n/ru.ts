@@ -734,6 +734,17 @@ const ru: LANG_MESSAGE = {
   proxyGroupTolerance: 'Допуск (мс)',
   proxyGroupHidden: 'Скрытая группа',
   proxyGroupIcon: 'URL иконки',
+  createRuleProvider: 'Новый rule-set',
+  deleteRuleProvider: 'Удалить rule-set',
+  deleteRuleProviderConfirm:
+    'Удалить rule-provider «{name}»? Если на него ссылаются правила или DNS, удаление будет отклонено.',
+  ruleProviderCreated: 'Rule-provider создан и загружен',
+  ruleProviderDeleted: 'Rule-provider удалён',
+  ruleProviderName: 'Имя rule-provider',
+  ruleProviderPath: 'Путь к файлу (относительно homedir)',
+  ruleProviderUrl: 'URL подписки',
+  ruleProviderInterval: 'Интервал обновления (с)',
+  ruleProviderPayload: 'Inline правила (по одному на строку)',
 }
 
 export default ru

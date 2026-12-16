@@ -5,6 +5,7 @@ import type {
   Config,
   Connection,
   ConnectionRawMessage,
+  CreateRuleProviderRequest,
   DNSPoliciesState,
   DNSQuery,
   DNSRecord,
@@ -17,6 +18,7 @@ import type {
   ProxyProvider,
   QuickDNSPolicyRequest,
   RawProxyGroupsState,
+  RawRuleProvidersState,
   RawRulesState,
   Rule,
   RuleProvider,
@@ -166,6 +168,9 @@ export interface RulesDriver {
     name: string,
     payload: { items: string[]; deduplicate?: boolean },
   ): Promise<{ added: number; provider: RuleProviderContent }>
+  fetchRawProviders?(): Promise<RawRuleProvidersState>
+  createProvider?(payload: CreateRuleProviderRequest): Promise<RawRuleProvidersState>
+  deleteProvider?(name: string, persist?: boolean): Promise<RawRuleProvidersState>
 }
 
 export interface DnsDriver {

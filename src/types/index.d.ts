@@ -247,6 +247,22 @@ export type SaveProxyGroupRequest = {
   hash?: string
 }
 
+export type RawRuleProvidersState = {
+  providers: Record<string, Record<string, unknown>>
+  editable: boolean
+  persistable: boolean
+  path?: string
+  hash: string
+  reason?: string
+}
+
+export type CreateRuleProviderRequest = {
+  name: string
+  provider: Record<string, unknown>
+  persist?: boolean
+  hash?: string
+}
+
 export type ClashConnectionRawMessage = {
   id: string
   download: number

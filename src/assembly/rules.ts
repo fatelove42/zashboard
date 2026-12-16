@@ -1,5 +1,7 @@
 import type {
+  CreateRuleProviderRequest,
   InsertRuleRequest,
+  RawRuleProvidersState,
   RawRulesState,
   Rule,
   RuleProvider,
@@ -88,6 +90,38 @@ export const appendRuleProviderItems = async (
 
   if (!fn) throw new Error('Backend does not support rule provider editing')
   const res = await fn(name, payload)
+
+  await fetchRules()
+  return res
+}
+
+export const fetchRawRuleProviders = async (): Promise<RawRuleProvidersState> => {
+  const fn = driver().rules.fetchRawProviders
+
+  if (!fn) throw new Error('Backend does not support rule provider management')
+  return fn()
+}
+
+export const createLiveRuleProvider = async (
+  payload: CreateRuleProviderRequest,
+): Promise<RawRuleProvidersState> => {
+  const fn = driver().rules.createProvider
+
+  if (!fn) throw new Error('Backend does not support rule provider management')
+  const res = await fn(payload)
+
+  await fetchRules()
+  return res
+}
+
+export const deleteLiveRuleProvider = async (
+  name: string,
+  persist = true,
+): Promise<RawRuleProvidersState> => {
+  const fn = driver().rules.deleteProvider
+
+  if (!fn) throw new Error('Backend does not support rule provider management')
+  const res = await fn(name, persist)
 
   await fetchRules()
   return res

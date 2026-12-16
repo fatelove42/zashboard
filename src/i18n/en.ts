@@ -731,6 +731,17 @@ const en = {
   proxyGroupTolerance: 'Tolerance (ms)',
   proxyGroupHidden: 'Hidden',
   proxyGroupIcon: 'Icon URL',
+  createRuleProvider: 'New rule-set',
+  deleteRuleProvider: 'Delete rule-set',
+  deleteRuleProviderConfirm:
+    'Delete rule-provider "{name}"? Rules or DNS policies referencing it must be removed first.',
+  ruleProviderCreated: 'Rule-provider created and loaded',
+  ruleProviderDeleted: 'Rule-provider deleted',
+  ruleProviderName: 'Rule-provider name',
+  ruleProviderPath: 'File path (relative to homedir)',
+  ruleProviderUrl: 'Subscription URL',
+  ruleProviderInterval: 'Update interval (s)',
+  ruleProviderPayload: 'Inline payload (one per line)',
 }
 
 export type LANG_MESSAGE = typeof en

@@ -49,6 +49,15 @@
         >
           <ArrowPathIcon class="h-3.5 w-3.5 opacity-60" />
         </button>
+        <button
+          v-if="can('localRuleEdit')"
+          type="button"
+          class="btn btn-circle btn-ghost btn-xs text-error"
+          :title="$t('deleteRuleProvider')"
+          @click="deleteRuleProviderHandler"
+        >
+          <TrashIcon class="h-3.5 w-3.5 opacity-70" />
+        </button>
       </div>
     </div>
   </div>
@@ -57,18 +66,21 @@
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
 import { rulesFilter } from '@/store/rules'
-import { updateRuleProvider } from '@/assembly/rules'
+import { deleteLiveRuleProvider, fetchRules, updateRuleProvider } from '@/assembly/rules'
 import HighlightText from '@/components/common/HighlightText.vue'
 import { useBounceOnVisible } from '@/composables/use-bounce-on-visible'
 import { openRuleProviderEditor } from '@/composables/use-quick-policy'
+import { showConfirmDialog } from '@/helper/confirm-dialog'
+import { showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { isEditableLocalRuleProvider } from '@/helper/rule-policy'
 import { fromNow } from '@/helper/utils'
-import { fetchRules } from '@/assembly/rules'
 import type { RuleProvider } from '@/types'
-import { ArrowPathIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, PencilSquareIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+const { t } = useI18n()
 const isUpdating = ref(false)
 const props = defineProps<{
   ruleProvider: RuleProvider
@@ -77,6 +89,26 @@ const props = defineProps<{
 const canEditProvider = computed(
   () => can('localRuleEdit') && isEditableLocalRuleProvider(props.ruleProvider),
 )
+
+const deleteRuleProviderHandler = async () => {
+  const { confirmed } = await showConfirmDialog({
+    title: t('deleteRuleProvider'),
+    message: t('deleteRuleProviderConfirm', { name: props.ruleProvider.name }),
+    confirmButtonClass: 'btn-error',
+  })
+
+  if (!confirmed) return
+  try {
+    await deleteLiveRuleProvider(props.ruleProvider.name, true)
+    showNotification({
+      content: 'ruleProviderDeleted',
+      type: 'alert-success',
+      timeout: 2000,
+    })
+  } catch (e) {
+    notifyRequestError(e)
+  }
+}
 
 const updateRuleProviderClickHandler = async () => {
   if (isUpdating.value) return

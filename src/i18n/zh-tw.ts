@@ -715,6 +715,17 @@ const zhTW: LANG_MESSAGE = {
   proxyGroupTolerance: '容差（毫秒）',
   proxyGroupHidden: '隱藏該群組（hidden）',
   proxyGroupIcon: '圖示 URL（icon）',
+  createRuleProvider: '新增規則集',
+  deleteRuleProvider: '刪除規則集',
+  deleteRuleProviderConfirm:
+    '確認刪除規則集「{name}」？若仍有規則或 DNS 策略參照它，刪除將被攔截。',
+  ruleProviderCreated: '規則集已建立並即時載入',
+  ruleProviderDeleted: '規則集已刪除',
+  ruleProviderName: '規則集名稱',
+  ruleProviderPath: '本地檔案路徑（相對執行目錄）',
+  ruleProviderUrl: '遠端訂閱 URL',
+  ruleProviderInterval: '自動更新間隔（秒）',
+  ruleProviderPayload: '內嵌規則內容（每行一條）',
 }
 
 export default zhTW

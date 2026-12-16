@@ -56,9 +56,11 @@ import ProxyChainPath from '@/components/common/ProxyChainPath.vue'
 import VirtualTable from '@/components/common/VirtualTable.vue'
 import ProxyGroupPanel from '@/components/proxies/ProxyGroupPanel.vue'
 import { proxyGroupList } from '@/assembly/proxies'
-import { fetchRules, rules, updateRuleProvider } from '@/assembly/rules'
+import { deleteLiveRuleProvider, fetchRules, rules, updateRuleProvider } from '@/assembly/rules'
 import { openRuleProviderEditor, openRulesEditor } from '@/composables/use-quick-policy'
 import { useRuleHitTooltip } from '@/composables/use-rule-hit-tooltip'
+import { showConfirmDialog } from '@/helper/confirm-dialog'
+import { showNotification } from '@/helper/notification'
 import { deleteLiveRuleWithConfirm, isEditableLocalRuleProvider } from '@/helper/rule-policy'
 import {
   EMPTY_CELL,
@@ -409,10 +411,43 @@ const providerColumns: ColumnDef<RuleProvider>[] = [
       if (provider.vehicleType !== 'Inline') {
         btns.push(updateButton(provider.name, () => updateProviderHandler(provider.name)))
       }
+      if (can('localRuleEdit')) {
+        btns.push(
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'btn btn-circle btn-ghost btn-xs text-error',
+              title: t('deleteRuleProvider'),
+              onClick: async (e: MouseEvent) => {
+                e.stopPropagation()
+                const { confirmed } = await showConfirmDialog({
+                  title: t('deleteRuleProvider'),
+                  message: t('deleteRuleProviderConfirm', { name: provider.name }),
+                  confirmButtonClass: 'btn-error',
+                })
+
+                if (!confirmed) return
+                try {
+                  await deleteLiveRuleProvider(provider.name, true)
+                  showNotification({
+                    content: 'ruleProviderDeleted',
+                    type: 'alert-success',
+                    timeout: 2000,
+                  })
+                } catch (err) {
+                  notifyRequestError(err)
+                }
+              },
+            },
+            [h(TrashIcon, { class: 'h-3.5 w-3.5 opacity-70' })],
+          ),
+        )
+      }
 
       return btns.length ? h('div', { class: 'flex items-center gap-0.5' }, btns) : null
     },
-    meta: { cellClass: 'w-24' },
+    meta: { cellClass: 'w-28' },
   },
 ]
 </script>
