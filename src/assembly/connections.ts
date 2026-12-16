@@ -1,3 +1,4 @@
+import { probeConnectionTargetAPI } from '@/api/clash'
 import { getConnectionGeoIPInfoSync } from '@/api/connection-geoip'
 import { CONNECTIONS_TABLE_ACCESSOR_KEY, PROXY_CHAIN_DIRECTION } from '@/constant'
 import { getIPLabelFromMap } from '@/helper/source-ip'
@@ -116,6 +117,17 @@ export const stopConnections = () => {
   closedBatch.value = []
   downloadTotal.value = 0
   uploadTotal.value = 0
+}
+
+export const probeConnectionTarget = async (payload: {
+  host?: string
+  ip?: string
+  port?: number
+  proxies: string[]
+  timeout?: number
+}) => {
+  const { data } = await probeConnectionTargetAPI(payload)
+  return data
 }
 
 const getDestinationType = (destination: string) => {

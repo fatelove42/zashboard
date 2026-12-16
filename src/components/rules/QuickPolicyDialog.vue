@@ -10,8 +10,78 @@
       novalidate
       @submit.prevent="submit"
     >
+      <!-- Current matched rule + Connection Probe (DIRECT / Proxy) -->
       <div
-        v-if="candidates.length > 0"
+        v-if="quickPolicyContext?.source === 'connection'"
+        class="bg-base-200/50 border-base-content/10 flex flex-col gap-2 rounded-lg border p-2.5"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs">
+            <span class="text-base-content/60">{{ $t('currentMatchedRule') }}: </span>
+            <span class="font-mono font-medium">
+              {{ quickPolicyContext.matchedRule || '-' }}
+              <template v-if="quickPolicyContext.matchedRulePayload">
+                ({{ quickPolicyContext.matchedRulePayload }})
+              </template>
+            </span>
+            <span
+              v-if="quickPolicyContext.currentProxy"
+              class="text-base-content/60 ml-1"
+            >
+              → {{ quickPolicyContext.currentProxy }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-xs btn-soft btn-primary"
+            :disabled="probing"
+            @click="runConnectionProbe"
+          >
+            <span
+              v-if="probing"
+              class="loading loading-spinner loading-xs"
+            />
+            {{ $t('probeConnectivity') }}
+          </button>
+        </div>
+
+        <div
+          v-if="probeResults.length > 0"
+          class="flex flex-wrap gap-1.5"
+        >
+          <div
+            v-for="res in probeResults"
+            :key="res.proxy"
+            class="border-base-content/10 bg-base-100/80 flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+          >
+            <span class="font-mono">{{ res.proxy }}</span>
+            <span
+              v-if="res.ok"
+              class="text-success font-mono font-medium tabular-nums"
+            >
+              {{ res.delayMs }}ms
+            </span>
+            <span
+              v-else
+              class="text-error text-[11px]"
+              :title="res.error"
+            >
+              {{ $t('probeFailed') }}
+            </span>
+            <button
+              v-if="res.ok"
+              type="button"
+              class="btn btn-xs btn-ghost text-primary h-5 min-h-5 px-1"
+              @click="selectProbedProxy(res.proxy)"
+            >
+              {{ $t('probeUseTarget') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="allCandidates.length > 0"
         class="flex flex-col gap-1.5"
       >
         <div class="text-base-content/60 text-xs font-medium">
@@ -19,7 +89,7 @@
         </div>
         <div class="flex flex-wrap gap-1.5">
           <button
-            v-for="item in candidates"
+            v-for="item in allCandidates"
             :key="item.id"
             type="button"
             class="btn btn-xs h-auto min-h-6 py-0.5 font-mono text-xs"
@@ -51,154 +121,38 @@
 
       <!-- Tab 1: Main rules -->
       <template v-if="activeTab === 'rule'">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div class="flex flex-col gap-1">
-            <label
-              for="qp-rule-type"
-              class="text-base-content/70 text-xs"
-            >
-              {{ $t('type') }}
-            </label>
-            <input
-              id="qp-rule-type"
-              v-model="ruleType"
-              list="qp-rule-type-list"
-              type="text"
-              class="input input-sm w-full font-mono"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-              :aria-invalid="fieldInvalid.ruleType ? 'true' : 'false'"
-              :aria-describedby="
-                errorMsg && fieldInvalid.ruleType ? 'quick-policy-error' : undefined
-              "
-              @input="clearError('ruleType')"
-            />
-            <datalist id="qp-rule-type-list">
-              <option
-                v-for="tp in COMMON_RULE_TYPES"
-                :key="tp"
-                :value="tp"
-              />
-            </datalist>
-          </div>
+        <RuleBuilderFields
+          v-model:type="ruleType"
+          v-model:payload="rulePayload"
+          v-model:proxy="ruleProxy"
+          v-model:no-resolve="optNoResolve"
+          v-model:src="optSrc"
+          :available-proxies="availableProxies"
+          id-prefix="qp"
+        />
 
-          <div class="flex flex-col gap-1">
-            <label
-              for="qp-rule-proxy"
-              class="text-base-content/70 text-xs"
-            >
-              {{ $t('proxyGroup') }}
-            </label>
-            <select
-              id="qp-rule-proxy"
-              v-model="ruleProxy"
-              class="select select-sm w-full"
-            >
-              <option
-                v-for="p in availableProxies"
-                :key="p"
-                :value="p"
-              >
-                {{ p }}
-              </option>
-            </select>
-          </div>
-        </div>
-
-        <div
-          v-if="ruleType.trim().toUpperCase() !== 'MATCH'"
-          class="flex flex-col gap-1"
-        >
+        <div class="flex flex-col gap-1">
           <label
-            for="qp-rule-payload"
+            for="qp-rule-position"
             class="text-base-content/70 text-xs"
           >
-            {{ $t('content') }}
+            {{ $t('ruleInsertPosition') }}
           </label>
-          <input
-            id="qp-rule-payload"
-            ref="rulePayloadInputRef"
-            v-model="rulePayload"
-            :list="ruleType.trim().toUpperCase() === 'RULE-SET' ? 'qp-ruleset-list' : undefined"
-            type="text"
-            class="input input-sm w-full font-mono"
-            placeholder="example.com"
-            autocorrect="off"
-            autocapitalize="none"
-            spellcheck="false"
-            :aria-invalid="fieldInvalid.rulePayload ? 'true' : 'false'"
-            :aria-describedby="
-              errorMsg && fieldInvalid.rulePayload ? 'quick-policy-error' : undefined
-            "
-            @input="clearError('rulePayload')"
-          />
-          <datalist id="qp-ruleset-list">
-            <option
-              v-for="rp in ruleProviderList"
-              :key="rp.name"
-              :value="rp.name"
-            />
-          </datalist>
-        </div>
-
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div class="flex flex-col gap-1">
-            <label
-              for="qp-rule-position"
-              class="text-base-content/70 text-xs"
-            >
-              {{ $t('ruleInsertPosition') }}
-            </label>
-            <select
-              id="qp-rule-position"
-              v-model="insertPosition"
-              class="select select-sm w-full"
-            >
-              <option value="top">{{ $t('positionTop') }}</option>
-              <option
-                v-if="matchedRuleIndex !== undefined"
-                value="before_index"
-              >
-                {{ $t('positionBeforeMatched', { index: matchedRuleIndex + 1 }) }}
-              </option>
-              <option value="before_match">{{ $t('positionBeforeMatch') }}</option>
-              <option value="bottom">{{ $t('positionBottom') }}</option>
-            </select>
-          </div>
-
-          <div
-            v-if="showNoResolveOption"
-            class="flex flex-col justify-end gap-1"
+          <select
+            id="qp-rule-position"
+            v-model="insertPosition"
+            class="select select-sm w-full"
           >
-            <div class="text-base-content/70 text-xs">{{ $t('ruleParams') }}</div>
-            <div class="flex h-8 items-center gap-4">
-              <label
-                for="qp-opt-noresolve"
-                class="flex cursor-pointer items-center gap-1.5 text-xs"
-              >
-                <input
-                  id="qp-opt-noresolve"
-                  v-model="optNoResolve"
-                  type="checkbox"
-                  class="checkbox checkbox-xs"
-                />
-                <span>no-resolve</span>
-              </label>
-              <label
-                for="qp-opt-src"
-                class="flex cursor-pointer items-center gap-1.5 text-xs"
-              >
-                <input
-                  id="qp-opt-src"
-                  v-model="optSrc"
-                  type="checkbox"
-                  class="checkbox checkbox-xs"
-                />
-                <span>src</span>
-              </label>
-            </div>
-          </div>
+            <option value="top">{{ $t('positionTop') }}</option>
+            <option
+              v-if="matchedRuleIndex !== undefined"
+              value="before_index"
+            >
+              {{ $t('positionBeforeMatched', { index: matchedRuleIndex + 1 }) }}
+            </option>
+            <option value="before_match">{{ $t('positionBeforeMatch') }}</option>
+            <option value="bottom">{{ $t('positionBottom') }}</option>
+          </select>
         </div>
 
         <div class="bg-base-200/60 border-base-content/10 rounded-lg border px-3 py-2">
@@ -440,6 +394,20 @@
         </label>
 
         <label
+          v-if="matchedEditableRuleSet && activeTab !== 'dns'"
+          for="qp-transfer-remove"
+          class="flex cursor-pointer items-center gap-2 text-xs"
+        >
+          <input
+            id="qp-transfer-remove"
+            v-model="removeFromMatchedRuleSet"
+            type="checkbox"
+            class="checkbox checkbox-xs"
+          />
+          <span>{{ $t('transferRemoveFromSource', { name: matchedEditableRuleSet }) }}</span>
+        </label>
+
+        <label
           for="qp-disconnect"
           class="flex cursor-pointer items-center gap-2 text-xs"
         >
@@ -479,16 +447,20 @@
 
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
+import { probeConnectionTarget } from '@/assembly/connections'
 import { dnsPoliciesState, fetchDNSPolicies, quickAddDNSPolicy } from '@/assembly/dns'
 import {
   appendRuleProviderItems,
   fetchRawRules,
+  fetchRuleProviderContent,
   insertLiveRule,
+  matchGeoSiteDomain,
   rawRulesState,
-  ruleProviderList,
+  updateRuleProviderContent,
 } from '@/assembly/rules'
 import DialogWrapper from '@/components/common/DialogWrapper.vue'
 import SegmentedControl, { type SegmentOption } from '@/components/common/SegmentedControl.vue'
+import RuleBuilderFields from '@/components/rules/RuleBuilderFields.vue'
 import {
   quickPolicyContext,
   quickPolicyOpen,
@@ -497,7 +469,6 @@ import {
 import { showNotification } from '@/helper/notification'
 import { getRequestErrorMessage } from '@/helper/request-error'
 import {
-  COMMON_RULE_TYPES,
   RULE_TYPES_WITH_NO_RESOLVE,
   disconnectMatchingConnections,
   formatProviderEntryForBehavior,
@@ -507,7 +478,7 @@ import {
   serializeRuleLine,
   type PolicyCandidate,
 } from '@/helper/rule-policy'
-import type { InsertRulePosition, RuleProvider } from '@/types'
+import type { ConnectionProbeResult, InsertRulePosition, RuleProvider } from '@/types'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -539,8 +510,13 @@ const dnsReplace = ref(true)
 const persist = ref(true)
 const clearDnsCache = ref(true)
 const disconnectRelated = ref(true)
+const removeFromMatchedRuleSet = ref(false)
 const submitting = ref(false)
 const errorMsg = ref('')
+
+const probing = ref(false)
+const probeResults = ref<ConnectionProbeResult[]>([])
+const matchedGeoSites = ref<string[]>([])
 
 const errorAlertRef = ref<HTMLElement>()
 const rulePayloadInputRef = ref<HTMLInputElement>()
@@ -567,10 +543,75 @@ const clearError = (field?: keyof typeof fieldInvalid) => {
 }
 
 const candidates = computed(() => quickPolicyContext.value?.candidates ?? [])
+const allCandidates = computed<PolicyCandidate[]>(() => {
+  const base = candidates.value
+  if (matchedGeoSites.value.length === 0) return base
+  const geoCandidates: PolicyCandidate[] = matchedGeoSites.value.map((code) => ({
+    id: `geosite:${code}`,
+    label: `GEOSITE · ${code}`,
+    ruleType: 'GEOSITE',
+    payload: code,
+  }))
+  return [...base, ...geoCandidates]
+})
 const matchedRuleIndex = computed(() => quickPolicyContext.value?.currentRuleIndex)
 const availableProxies = computed(() => getAvailableRuleProxies())
 const editableProviders = computed(() => getEditableRuleProviders())
 const availableDnsServers = computed(() => dnsPoliciesState.value?.availableServers ?? [])
+
+const matchedEditableRuleSet = computed(() => {
+  const ctx = quickPolicyContext.value
+  if (!ctx || ctx.source !== 'connection') return ''
+  if (ctx.matchedRule !== 'RuleSet' || !ctx.matchedRulePayload) return ''
+  const provider = editableProviders.value.find((p) => p.name === ctx.matchedRulePayload)
+  return provider ? provider.name : ''
+})
+
+const runConnectionProbe = async () => {
+  const ctx = quickPolicyContext.value
+  if (!ctx || probing.value) return
+  const host = ctx.probeHost || ''
+  const ip = ctx.probeIP || ''
+  if (!host && !ip) return
+
+  // Build candidate proxies: DIRECT, current proxy (if any), plus top proxy groups (up to 6 total)
+  const testProxies: string[] = ['DIRECT']
+  if (ctx.currentProxy && !testProxies.includes(ctx.currentProxy)) {
+    testProxies.push(ctx.currentProxy)
+  }
+  for (const p of availableProxies.value) {
+    if (testProxies.length >= 6) break
+    if (['REJECT', 'REJECT-DROP', 'PASS'].includes(p)) continue
+    if (!testProxies.includes(p)) {
+      testProxies.push(p)
+    }
+  }
+
+  probing.value = true
+  probeResults.value = []
+  try {
+    const data = await probeConnectionTarget({
+      host: host || undefined,
+      ip: ip || undefined,
+      port: ctx.probePort || 443,
+      proxies: testProxies,
+      timeout: 3500,
+    })
+    probeResults.value = data.results || []
+  } catch (err) {
+    showNotification({
+      content: getRequestErrorMessage(err),
+      type: 'alert-error',
+    })
+  } finally {
+    probing.value = false
+  }
+}
+
+const selectProbedProxy = (proxyName: string) => {
+  activeTab.value = 'rule'
+  ruleProxy.value = proxyName
+}
 
 const dialogTitle = computed(() => {
   const title = quickPolicyContext.value?.title
@@ -679,6 +720,9 @@ watch(quickPolicyOpen, async (open) => {
   if (!open) return
 
   clearError()
+  probeResults.value = []
+  matchedGeoSites.value = []
+  removeFromMatchedRuleSet.value = false
   const ctx = quickPolicyContext.value
 
   activeTab.value = ctx?.defaultTab || 'rule'
@@ -719,9 +763,22 @@ watch(quickPolicyOpen, async (open) => {
   }
 
   // Refresh backend metadata silently
+  const domainForGeoSite =
+    ctx?.probeHost ||
+    ctx?.candidates.find((c) => c.ruleType === 'DOMAIN' || c.ruleType === 'DOMAIN-SUFFIX')
+      ?.payload ||
+    ''
+
   await Promise.allSettled([
     fetchRawRules().catch(() => {}),
     can('dnsPolicyEdit') ? fetchDNSPolicies().catch(() => {}) : Promise.resolve(),
+    domainForGeoSite
+      ? matchGeoSiteDomain(domainForGeoSite)
+          .then((data) => {
+            matchedGeoSites.value = (data.matched || []).slice(0, 6)
+          })
+          .catch(() => {})
+      : Promise.resolve(),
   ])
 
   persist.value = canPersistCurrent.value
@@ -788,6 +845,36 @@ const disconnectTargetIfEnabled = async () => {
   }
 }
 
+const removeFromSourceRuleSetIfRequested = async () => {
+  const sourceName = matchedEditableRuleSet.value
+  if (!removeFromMatchedRuleSet.value || !sourceName) return
+  if (activeTab.value === 'provider' && selectedProviderName.value === sourceName) return
+
+  const targetPayload = rulePayload.value.trim().toLowerCase()
+  if (!targetPayload) return
+
+  try {
+    const state = await fetchRuleProviderContent(sourceName)
+    const filtered = state.items.filter((item) => {
+      const clean = item
+        .trim()
+        .toLowerCase()
+        .replace(/^\+\./, '')
+        .replace(/^\*\./, '')
+        .replace(/^\./, '')
+      return clean !== targetPayload && !clean.endsWith(`,${targetPayload}`)
+    })
+    if (filtered.length < state.items.length) {
+      await updateRuleProviderContent(sourceName, {
+        items: filtered,
+        hash: state.hash,
+      })
+    }
+  } catch {
+    // Non-fatal: destination rule was already applied safely
+  }
+}
+
 const submit = async () => {
   if (submitting.value) return
   clearError()
@@ -847,6 +934,7 @@ const submit = async () => {
         persist: canPersistCurrent.value ? persist.value : false,
       })
 
+      await removeFromSourceRuleSetIfRequested()
       await disconnectTargetIfEnabled()
       showNotification({
         content: res.inserted || res.moved ? 'policyAddedSuccess' : 'policyAlreadyExists',
@@ -861,6 +949,7 @@ const submit = async () => {
         deduplicate: true,
       })
 
+      await removeFromSourceRuleSetIfRequested()
       await disconnectTargetIfEnabled()
       showNotification({
         content: res.added > 0 ? 'providerAppendSuccess' : 'providerNoNewItems',

@@ -54,67 +54,21 @@
         class="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <!-- Quick add bar -->
-        <div
-          class="border-base-content/10 bg-base-200/30 grid grid-cols-1 gap-2 border-b p-3 sm:grid-cols-12"
-        >
-          <div class="sm:col-span-3">
-            <input
-              v-model="newRule.type"
-              list="re-rule-types"
-              type="text"
-              class="input input-xs w-full font-mono"
-              :placeholder="$t('type')"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-            />
-            <datalist id="re-rule-types">
-              <option
-                v-for="tp in COMMON_RULE_TYPES"
-                :key="tp"
-                :value="tp"
-              />
-            </datalist>
-          </div>
-          <div class="sm:col-span-4">
-            <input
-              v-model="newRule.payload"
-              :list="newRule.type.trim().toUpperCase() === 'RULE-SET' ? 're-rulesets' : undefined"
-              type="text"
-              class="input input-xs w-full font-mono"
-              :placeholder="$t('content')"
-              :disabled="newRule.type.trim().toUpperCase() === 'MATCH'"
-              autocorrect="off"
-              autocapitalize="none"
-              spellcheck="false"
-              @keydown.enter="onQuickAddEnter"
-            />
-            <datalist id="re-rulesets">
-              <option
-                v-for="rp in ruleProviderList"
-                :key="rp.name"
-                :value="rp.name"
-              />
-            </datalist>
-          </div>
-          <div class="sm:col-span-2">
-            <select
-              v-model="newRule.proxy"
-              class="select select-xs w-full"
-            >
-              <option
-                v-for="p in availableProxies"
-                :key="p"
-                :value="p"
-              >
-                {{ p }}
-              </option>
-            </select>
-          </div>
-          <div class="flex items-center gap-1.5 sm:col-span-3">
+        <div class="border-base-content/10 bg-base-200/30 flex flex-col gap-2 border-b p-3">
+          <RuleBuilderFields
+            v-model:type="newRule.type"
+            v-model:payload="newRule.payload"
+            v-model:proxy="newRule.proxy"
+            v-model:no-resolve="newRuleNoResolve"
+            v-model:src="newRuleSrc"
+            :available-proxies="availableProxies"
+            id-prefix="re"
+            @enter="onQuickAddEnter"
+          />
+          <div class="flex flex-wrap items-center justify-end gap-1.5">
             <select
               v-model="newRulePosition"
-              class="select select-xs min-w-0 flex-1"
+              class="select select-xs w-44"
             >
               <option value="top">{{ $t('positionTop') }}</option>
               <option value="before_match">{{ $t('positionBeforeMatch') }}</option>
@@ -142,14 +96,6 @@
             autocapitalize="none"
             spellcheck="false"
           />
-          <label class="flex cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap">
-            <input
-              v-model="newRuleNoResolve"
-              type="checkbox"
-              class="checkbox checkbox-xs"
-            />
-            <span>no-resolve</span>
-          </label>
         </div>
 
         <!-- Rule rows -->
@@ -330,9 +276,10 @@
 </template>
 
 <script setup lang="ts">
-import { fetchRawRules, ruleProviderList, updateLiveRules } from '@/assembly/rules'
+import { fetchRawRules, updateLiveRules } from '@/assembly/rules'
 import DialogWrapper from '@/components/common/DialogWrapper.vue'
 import SegmentedControl, { type SegmentOption } from '@/components/common/SegmentedControl.vue'
+import RuleBuilderFields from '@/components/rules/RuleBuilderFields.vue'
 import {
   rulesEditorInitialIndex,
   rulesEditorInitialMode,
@@ -341,7 +288,6 @@ import {
 import { showNotification } from '@/helper/notification'
 import { getRequestErrorMessage } from '@/helper/request-error'
 import {
-  COMMON_RULE_TYPES,
   RULE_TYPES_WITH_NO_RESOLVE,
   getAvailableRuleProxies,
   serializeRuleLine,
@@ -394,6 +340,7 @@ const newRule = reactive({
 })
 const newRulePosition = ref<'top' | 'before_match' | 'bottom'>('top')
 const newRuleNoResolve = ref(false)
+const newRuleSrc = ref(false)
 
 const availableProxies = computed(() => getAvailableRuleProxies())
 
@@ -498,8 +445,9 @@ const addStructuredRule = () => {
 
   const params: string[] = []
 
-  if (newRuleNoResolve.value && RULE_TYPES_WITH_NO_RESOLVE.has(tp)) {
-    params.push('no-resolve')
+  if (RULE_TYPES_WITH_NO_RESOLVE.has(tp)) {
+    if (newRuleNoResolve.value) params.push('no-resolve')
+    if (newRuleSrc.value) params.push('src')
   }
 
   const line = serializeRuleLine({

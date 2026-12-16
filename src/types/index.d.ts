@@ -263,6 +263,36 @@ export type CreateRuleProviderRequest = {
   hash?: string
 }
 
+export type GeoSiteCatalogItem = {
+  code: string
+  loaded: boolean
+}
+
+export type GeoSiteInspectResult = {
+  code: string
+  count: number
+  attributes: string[]
+  samples: string[]
+  loaded: boolean
+}
+
+export type RulesMeta = {
+  subRules: string[]
+  ruleTypes: string[]
+}
+
+export type ConnectionProbeResult = {
+  proxy: string
+  ok: boolean
+  delayMs: number
+  error?: string
+}
+
+export type ConnectionProbeResponse = {
+  target: string
+  results: ConnectionProbeResult[]
+}
+
 export type ClashConnectionRawMessage = {
   id: string
   download: number

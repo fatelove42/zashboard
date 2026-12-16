@@ -1,3 +1,9 @@
+import {
+  fetchGeoSiteCatalogAPI,
+  fetchRulesMetaAPI,
+  inspectGeoSiteCodeAPI,
+  matchGeoSiteDomainAPI,
+} from '@/api/clash'
 import type {
   CreateRuleProviderRequest,
   InsertRuleRequest,
@@ -125,4 +131,24 @@ export const deleteLiveRuleProvider = async (
 
   await fetchRules()
   return res
+}
+
+export const fetchGeoSiteCatalog = async (params?: { q?: string; limit?: number }) => {
+  const { data } = await fetchGeoSiteCatalogAPI(params)
+  return data
+}
+
+export const matchGeoSiteDomain = async (domain: string) => {
+  const { data } = await matchGeoSiteDomainAPI(domain)
+  return data
+}
+
+export const inspectGeoSiteCode = async (code: string, params?: { q?: string; limit?: number }) => {
+  const { data } = await inspectGeoSiteCodeAPI(code, params)
+  return data
+}
+
+export const fetchRulesMeta = async () => {
+  const { data } = await fetchRulesMetaAPI()
+  return data
 }

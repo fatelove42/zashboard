@@ -742,6 +742,22 @@ const en = {
   ruleProviderUrl: 'Subscription URL',
   ruleProviderInterval: 'Update interval (s)',
   ruleProviderPayload: 'Inline payload (one per line)',
+  ruleCatDomain: 'Domain',
+  ruleCatGeo: 'Geo & Rule-Set',
+  ruleCatIpPort: 'IP & Port',
+  ruleCatProcessInbound: 'Process & Inbound',
+  ruleCatLogic: 'Logic & Sub-Rule',
+  ruleCatFallback: 'Fallback',
+  geositeNegate: 'Negate (!)',
+  geositeAttr: 'Attribute (@)',
+  geositeMatchedHint: 'Matched GeoSite',
+  logicConditions: 'Conditions',
+  addCondition: 'Add condition',
+  probeConnectivity: 'Test DIRECT / Proxy',
+  probeUseTarget: 'Use',
+  probeFailed: 'Failed',
+  transferRemoveFromSource: 'Also remove from matched local rule-set ({name})',
+  currentMatchedRule: 'Current rule',
 }
 
 export type LANG_MESSAGE = typeof en

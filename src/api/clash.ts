@@ -4,10 +4,13 @@ import { activeBackend } from '@/store/setup'
 import type {
   Backend,
   Config,
+  ConnectionProbeResponse,
   CreateRuleProviderRequest,
   DNSPoliciesState,
   DNSQuery,
   DNSRecord,
+  GeoSiteCatalogItem,
+  GeoSiteInspectResult,
   HonkStats,
   InsertRuleRequest,
   InsertRuleResult,
@@ -21,6 +24,7 @@ import type {
   Rule,
   RuleProvider,
   RuleProviderContent,
+  RulesMeta,
   SaveProxyGroupRequest,
   UpdateDNSPoliciesRequest,
 } from '@/types'
@@ -389,4 +393,34 @@ export const deleteLiveRuleProviderAPI = (name: string, persist = true) => {
   return axios.delete<RawRuleProvidersState>(`/providers/rules/${encodeURIComponent(name)}`, {
     params: { persist },
   })
+}
+
+export const fetchGeoSiteCatalogAPI = (params?: { q?: string; limit?: number }) => {
+  return axios.get<{ items: GeoSiteCatalogItem[]; total: number }>('/geodata/geosite', { params })
+}
+
+export const matchGeoSiteDomainAPI = (domain: string) => {
+  return axios.get<{ domain: string; matched: string[] }>('/geodata/geosite/match', {
+    params: { domain },
+  })
+}
+
+export const inspectGeoSiteCodeAPI = (code: string, params?: { q?: string; limit?: number }) => {
+  return axios.get<GeoSiteInspectResult>(`/geodata/geosite/${encodeURIComponent(code)}`, {
+    params,
+  })
+}
+
+export const fetchRulesMetaAPI = () => {
+  return axios.get<RulesMeta>('/rules/meta')
+}
+
+export const probeConnectionTargetAPI = (payload: {
+  host?: string
+  ip?: string
+  port?: number
+  proxies: string[]
+  timeout?: number
+}) => {
+  return axios.post<ConnectionProbeResponse>('/connections/probe', payload)
 }

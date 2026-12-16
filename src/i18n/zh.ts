@@ -726,6 +726,22 @@ const zh: LANG_MESSAGE = {
   ruleProviderUrl: '远程订阅 URL',
   ruleProviderInterval: '自动更新间隔（秒）',
   ruleProviderPayload: '内联规则内容（每行一条）',
+  ruleCatDomain: '域名匹配',
+  ruleCatGeo: 'Geo 与规则集',
+  ruleCatIpPort: 'IP 与端口',
+  ruleCatProcessInbound: '进程与入站',
+  ruleCatLogic: '逻辑组合与子规则',
+  ruleCatFallback: '兜底匹配',
+  geositeNegate: '取反 (!)',
+  geositeAttr: '属性 (@)',
+  geositeMatchedHint: '命中 GeoSite',
+  logicConditions: '组合条件',
+  addCondition: '添加条件',
+  probeConnectivity: '测直连 / 代理可用性',
+  probeUseTarget: '选用',
+  probeFailed: '不可达',
+  transferRemoveFromSource: '同时从当前命中的本地规则集（{name}）移出',
+  currentMatchedRule: '当前命中规则',
 }
 
 export default zh

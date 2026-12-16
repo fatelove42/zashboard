@@ -726,6 +726,22 @@ const zhTW: LANG_MESSAGE = {
   ruleProviderUrl: '遠端訂閱 URL',
   ruleProviderInterval: '自動更新間隔（秒）',
   ruleProviderPayload: '內嵌規則內容（每行一條）',
+  ruleCatDomain: '網域匹配',
+  ruleCatGeo: 'Geo 與規則集',
+  ruleCatIpPort: 'IP 與連接埠',
+  ruleCatProcessInbound: '處理程序與入站',
+  ruleCatLogic: '邏輯組合與子規則',
+  ruleCatFallback: '兜底匹配',
+  geositeNegate: '取反 (!)',
+  geositeAttr: '屬性 (@)',
+  geositeMatchedHint: '命中 GeoSite',
+  logicConditions: '組合條件',
+  addCondition: '新增條件',
+  probeConnectivity: '測直連 / 代理可用性',
+  probeUseTarget: '選用',
+  probeFailed: '無法連線',
+  transferRemoveFromSource: '同時從目前命中的本地規則集（{name}）移出',
+  currentMatchedRule: '目前命中規則',
 }
 
 export default zhTW

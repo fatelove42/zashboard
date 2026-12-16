@@ -18,6 +18,11 @@ export type QuickPolicyContext = {
   defaultIP?: string
   currentRuleIndex?: number
   currentProxy?: string
+  probeHost?: string
+  probeIP?: string
+  probePort?: number
+  matchedRule?: string
+  matchedRulePayload?: string
 }
 
 export const quickPolicyOpen = ref(false)
@@ -34,6 +39,13 @@ export const openQuickPolicyForConnection = (conn: Connection) => {
   const { title, candidates, currentRuleIndex, currentProxy } =
     buildPolicyCandidatesFromConnection(conn)
 
+  const meta = (conn as { metadata?: Record<string, unknown> }).metadata || {}
+  const probeHost = String(meta.host || meta.sniffHost || '').trim()
+  const probeIP = String(meta.destinationIP || '').trim()
+  const probePort = Number(meta.destinationPort || 443) || 443
+  const matchedRule = String((conn as { rule?: string }).rule || '').trim()
+  const matchedRulePayload = String((conn as { rulePayload?: string }).rulePayload || '').trim()
+
   quickPolicyContext.value = {
     source: 'connection',
     title,
@@ -41,6 +53,11 @@ export const openQuickPolicyForConnection = (conn: Connection) => {
     defaultTab: 'rule',
     currentRuleIndex,
     currentProxy,
+    probeHost,
+    probeIP,
+    probePort,
+    matchedRule,
+    matchedRulePayload,
   }
   quickPolicyOpen.value = true
 }

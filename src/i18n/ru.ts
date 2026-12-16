@@ -745,6 +745,22 @@ const ru: LANG_MESSAGE = {
   ruleProviderUrl: 'URL подписки',
   ruleProviderInterval: 'Интервал обновления (с)',
   ruleProviderPayload: 'Inline правила (по одному на строку)',
+  ruleCatDomain: 'Домены',
+  ruleCatGeo: 'Geo и Rule-Set',
+  ruleCatIpPort: 'IP и порты',
+  ruleCatProcessInbound: 'Процессы и входящие',
+  ruleCatLogic: 'Логика и Sub-Rule',
+  ruleCatFallback: 'По умолчанию',
+  geositeNegate: 'Отрицание (!)',
+  geositeAttr: 'Атрибут (@)',
+  geositeMatchedHint: 'Совпавшие GeoSite',
+  logicConditions: 'Условия',
+  addCondition: 'Добавить условие',
+  probeConnectivity: 'Тест DIRECT / прокси',
+  probeUseTarget: 'Выбрать',
+  probeFailed: 'Ошибка',
+  transferRemoveFromSource: 'Также удалить из совпавшего локального rule-set ({name})',
+  currentMatchedRule: 'Текущее правило',
 }
 
 export default ru
