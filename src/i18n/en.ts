@@ -712,6 +712,25 @@ const en = {
   targetCandidates: 'Detected targets',
   unsavedChanges: 'Unsaved changes',
   lineCount: '{count} lines',
+  manageProxyGroups: 'Proxy groups',
+  createProxyGroup: 'New proxy group',
+  editProxyGroup: 'Edit proxy group',
+  deleteProxyGroupConfirm:
+    'Delete proxy group "{name}"? Rules or groups referencing it must be updated first.',
+  proxyGroupSaved: 'Proxy group saved and applied',
+  proxyGroupDeleted: 'Proxy group deleted',
+  proxyGroupName: 'Group name',
+  proxyGroupType: 'Group type',
+  proxyGroupMembers: 'Members (proxies / groups)',
+  proxyGroupProviders: 'Use proxy-providers',
+  proxyGroupIncludeAll: 'Include all proxies & providers',
+  proxyGroupFilter: 'Include filter (regex)',
+  proxyGroupExcludeFilter: 'Exclude filter (regex)',
+  proxyGroupTestUrl: 'Test URL',
+  proxyGroupInterval: 'Interval (s)',
+  proxyGroupTolerance: 'Tolerance (ms)',
+  proxyGroupHidden: 'Hidden',
+  proxyGroupIcon: 'Icon URL',
 }
 
 export type LANG_MESSAGE = typeof en

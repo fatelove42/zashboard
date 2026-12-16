@@ -16,10 +16,12 @@ import type {
   Proxy,
   ProxyProvider,
   QuickDNSPolicyRequest,
+  RawProxyGroupsState,
   RawRulesState,
   Rule,
   RuleProvider,
   RuleProviderContent,
+  SaveProxyGroupRequest,
   UpdateDNSPoliciesRequest,
 } from '@/types'
 import type { ShallowRef } from 'vue'
@@ -138,6 +140,10 @@ export interface ProxiesDriver {
   healthCheckProvider(name: string): Promise<void>
   fetchSmartWeights(): Promise<Record<string, NodeRank[]>>
   flushSmartWeights(): Promise<void>
+  fetchRawGroups?(): Promise<RawProxyGroupsState>
+  createGroup?(payload: SaveProxyGroupRequest): Promise<RawProxyGroupsState>
+  updateGroup?(name: string, payload: SaveProxyGroupRequest): Promise<RawProxyGroupsState>
+  deleteGroup?(name: string, persist?: boolean): Promise<RawProxyGroupsState>
 }
 
 export interface RulesDriver {

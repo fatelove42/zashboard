@@ -14,10 +14,12 @@ import type {
   Proxy,
   ProxyProvider,
   QuickDNSPolicyRequest,
+  RawProxyGroupsState,
   RawRulesState,
   Rule,
   RuleProvider,
   RuleProviderContent,
+  SaveProxyGroupRequest,
   UpdateDNSPoliciesRequest,
 } from '@/types'
 import axios from 'axios'
@@ -353,4 +355,22 @@ export const updateDNSPoliciesAPI = (payload: UpdateDNSPoliciesRequest) => {
 
 export const quickAddDNSPolicyAPI = (payload: QuickDNSPolicyRequest) => {
   return axios.post<DNSPoliciesState>('/dns/policies/quick', payload)
+}
+
+export const fetchRawProxyGroupsAPI = () => {
+  return axios.get<RawProxyGroupsState>('/group/raw')
+}
+
+export const createLiveProxyGroupAPI = (payload: SaveProxyGroupRequest) => {
+  return axios.post<RawProxyGroupsState>('/group', payload)
+}
+
+export const updateLiveProxyGroupAPI = (name: string, payload: SaveProxyGroupRequest) => {
+  return axios.put<RawProxyGroupsState>(`/group/${encodeURIComponent(name)}`, payload)
+}
+
+export const deleteLiveProxyGroupAPI = (name: string, persist = true) => {
+  return axios.delete<RawProxyGroupsState>(`/group/${encodeURIComponent(name)}`, {
+    params: { persist },
+  })
 }

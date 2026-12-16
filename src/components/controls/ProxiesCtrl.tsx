@@ -35,6 +35,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   GlobeAltIcon,
+  PlusIcon,
   RectangleGroupIcon,
   RectangleStackIcon,
   WrenchScrewdriverIcon,
@@ -49,6 +50,7 @@ import SegmentedControl from '../common/SegmentedControl.vue'
 import SelectInput from '../common/SelectInput.vue'
 import TextInput from '../common/TextInput.vue'
 import DaeEntryModal from '../proxies/DaeEntryModal.vue'
+import ProxyGroupManagerDialog from '../proxies/ProxyGroupManagerDialog.vue'
 
 export default defineComponent({
   name: 'ProxiesCtrl',
@@ -59,6 +61,7 @@ export default defineComponent({
     const isAllLatencyTesting = ref(false)
     const settingsModel = ref(false)
     const entryManagerModel = ref(false)
+    const groupManagerModel = ref(false)
     const { isLargeCtrlsBar } = useCtrlsBar()
     const handlerClickUpdateAllProviders = async () => {
       if (isUpgrading.value) return
@@ -142,6 +145,19 @@ export default defineComponent({
             count,
           }))}
         />
+      )
+      const manageGroupsIcon = can('localGroupEdit') && (
+        <>
+          <button
+            type="button"
+            class="btn btn-circle btn-sm"
+            title={t('manageProxyGroups')}
+            onClick={() => (groupManagerModel.value = true)}
+          >
+            <PlusIcon class="h-4 w-4" />
+          </button>
+          <ProxyGroupManagerDialog v-model={groupManagerModel.value} />
+        </>
       )
       const manageEntriesIcon = (can('entryManage') || can('groupConfigPatch')) && (
         <>
@@ -367,6 +383,7 @@ export default defineComponent({
           <div class="flex w-full gap-2">
             {modeSelect}
             {searchInput}
+            {manageGroupsIcon}
             {settingsModal}
             {manageEntriesIcon}
             {toggleCollapseAll}
@@ -379,6 +396,7 @@ export default defineComponent({
           {modeSelect}
           <div class="flex flex-1">{searchInput}</div>
           {upgradeAllIcon}
+          {manageGroupsIcon}
           {settingsModal}
           {manageEntriesIcon}
           {toggleCollapseAll}

@@ -210,6 +210,43 @@ export type QuickDNSPolicyRequest = {
   clearCache?: boolean
 }
 
+export type RawProxyGroup = Record<string, unknown> & {
+  name: string
+  type: string
+  proxies?: string[]
+  use?: string[]
+  'include-all'?: boolean
+  'include-all-proxies'?: boolean
+  'include-all-providers'?: boolean
+  filter?: string
+  'exclude-filter'?: string
+  url?: string
+  interval?: number
+  tolerance?: number
+  lazy?: boolean
+  strategy?: string
+  hidden?: boolean
+  icon?: string
+}
+
+export type RawProxyGroupsState = {
+  groups: RawProxyGroup[]
+  availableProxies: string[]
+  availableProviders: string[]
+  editable: boolean
+  persistable: boolean
+  path?: string
+  hash: string
+  reason?: string
+}
+
+export type SaveProxyGroupRequest = {
+  group: RawProxyGroup
+  position?: 'top' | 'bottom'
+  persist?: boolean
+  hash?: string
+}
+
 export type ClashConnectionRawMessage = {
   id: string
   download: number

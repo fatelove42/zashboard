@@ -3,7 +3,9 @@ import {
   blockConnectionByIdAPI,
   clearDNSRecordsAPI,
   createClashWebSocket,
+  createLiveProxyGroupAPI,
   deleteFixedProxyAPI,
+  deleteLiveProxyGroupAPI,
   deleteStorageAPI,
   disconnectAllClashAPI,
   disconnectClashByIdAPI,
@@ -16,6 +18,7 @@ import {
   fetchProxyLatencyAPI,
   fetchProxyProviderAPI,
   fetchProxyProviderLatencyAPI,
+  fetchRawProxyGroupsAPI,
   fetchRawRulesAPI,
   fetchRuleProviderContentAPI,
   fetchRuleProvidersAPI,
@@ -41,6 +44,7 @@ import {
   updateConfigsAPI,
   updateDNSPoliciesAPI,
   updateGeoDataAPI,
+  updateLiveProxyGroupAPI,
   updateLiveRulesAPI,
   updateProxyProviderAPI,
   updateRuleProviderAPI,
@@ -209,6 +213,11 @@ export const clashDriver: Driver = {
     healthCheckProvider: (name) => done(proxyProviderHealthCheckAPI(name)),
     fetchSmartWeights: async () => (await fetchSmartWeightsAPI()).data.weights,
     flushSmartWeights: () => done(flushSmartGroupWeightsAPI()),
+    fetchRawGroups: async () => (await fetchRawProxyGroupsAPI()).data,
+    createGroup: async (payload) => (await createLiveProxyGroupAPI(payload)).data,
+    updateGroup: async (name, payload) => (await updateLiveProxyGroupAPI(name, payload)).data,
+    deleteGroup: async (name, persist = true) =>
+      (await deleteLiveProxyGroupAPI(name, persist)).data,
   },
 
   rules: {

@@ -97,15 +97,17 @@ const probeBackendVersion = async (backend: Backend) => {
     await fetchCapabilities()
   } else {
     const currentDriver = driver()
-    const [rawRes, dnsRes] = await Promise.allSettled([
+    const [rawRes, dnsRes, groupRes] = await Promise.allSettled([
       currentDriver.rules.fetchRaw?.() ?? Promise.reject(new Error('unsupported')),
       currentDriver.dns?.fetchPolicies() ?? Promise.reject(new Error('unsupported')),
+      currentDriver.proxies.fetchRawGroups?.() ?? Promise.reject(new Error('unsupported')),
     ])
 
     if (activeBackend.value?.uuid !== backend.uuid) return
 
     liveEditCaps.value = {
       localRuleEdit: rawRes.status === 'fulfilled' && rawRes.value.editable === true,
+      localGroupEdit: groupRes.status === 'fulfilled' && groupRes.value.editable === true,
       dnsLive: dnsRes.status === 'fulfilled',
       dnsPolicyEdit: dnsRes.status === 'fulfilled' && dnsRes.value.editable === true,
     }

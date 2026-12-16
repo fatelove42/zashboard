@@ -14,6 +14,7 @@ export const core = ref<Core>(Core.Unknown)
 
 export const liveEditCaps = ref({
   localRuleEdit: false,
+  localGroupEdit: false,
   dnsLive: false,
   dnsPolicyEdit: false,
 })
@@ -22,6 +23,7 @@ export const resetCore = () => {
   core.value = Core.Unknown
   liveEditCaps.value = {
     localRuleEdit: false,
+    localGroupEdit: false,
     dnsLive: false,
     dnsPolicyEdit: false,
   }
@@ -77,6 +79,7 @@ export type Cap =
   | 'groupConfigPatch'
   | 'lifecycleControl'
   | 'localRuleEdit'
+  | 'localGroupEdit'
   | 'dnsLive'
   | 'dnsPolicyEdit'
 
@@ -115,6 +118,7 @@ const clashCaps = computed<Caps>(() => {
     customTestUrl: true,
     nodeLatencyTest: true,
     localRuleEdit: liveEditCaps.value.localRuleEdit,
+    localGroupEdit: liveEditCaps.value.localGroupEdit,
     dnsLive: liveEditCaps.value.dnsLive,
     dnsPolicyEdit: liveEditCaps.value.dnsPolicyEdit,
   }

@@ -715,6 +715,25 @@ const ru: LANG_MESSAGE = {
   targetCandidates: 'Обнаруженные цели',
   unsavedChanges: 'Есть несохранённые изменения',
   lineCount: 'Строк: {count}',
+  manageProxyGroups: 'Группы прокси',
+  createProxyGroup: 'Новая группа',
+  editProxyGroup: 'Изменить группу',
+  deleteProxyGroupConfirm:
+    'Удалить группу «{name}»? Если на неё ссылаются правила или группы, удаление будет отклонено.',
+  proxyGroupSaved: 'Группа сохранена и применена',
+  proxyGroupDeleted: 'Группа удалена',
+  proxyGroupName: 'Имя группы',
+  proxyGroupType: 'Тип группы',
+  proxyGroupMembers: 'Участники (прокси / группы)',
+  proxyGroupProviders: 'Провайдеры (use)',
+  proxyGroupIncludeAll: 'Включить все прокси и провайдеры',
+  proxyGroupFilter: 'Фильтр (regex)',
+  proxyGroupExcludeFilter: 'Исключить (regex)',
+  proxyGroupTestUrl: 'URL проверки',
+  proxyGroupInterval: 'Интервал (с)',
+  proxyGroupTolerance: 'Допуск (мс)',
+  proxyGroupHidden: 'Скрытая группа',
+  proxyGroupIcon: 'URL иконки',
 }
 
 export default ru
