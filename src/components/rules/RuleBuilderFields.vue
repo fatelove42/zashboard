@@ -89,6 +89,7 @@
                 type="button"
                 class="hover:bg-base-200 flex w-full items-center justify-between px-2.5 py-1.5 text-left font-mono text-xs"
                 @mousedown.prevent="selectGeositeCode(item.code)"
+                @click="selectGeositeCode(item.code)"
               >
                 <span class="truncate">{{ item.code }}</span>
                 <span

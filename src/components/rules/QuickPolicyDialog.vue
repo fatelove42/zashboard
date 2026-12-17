@@ -291,10 +291,7 @@
             id="qp-dns-pattern"
             :value="dnsPattern.replace(/^rule-set:/i, '')"
             class="select select-sm w-full font-mono text-xs"
-            @change="
-              dnsPattern = `rule-set:${($event.target as HTMLSelectElement).value}`
-              clearError('dnsPattern')
-            "
+            @change="selectDnsPattern(`rule-set:${($event.target as HTMLSelectElement).value}`)"
           >
             <option
               v-for="rp in allRuleProviders"
@@ -341,10 +338,7 @@
               :key="code"
               type="button"
               class="btn btn-xs btn-soft h-5 min-h-5 px-1.5 font-mono text-[11px]"
-              @click="
-                dnsPattern = `geosite:${code}`
-                clearError('dnsPattern')
-              "
+              @click="selectDnsPattern(`geosite:${code}`)"
             >
               geosite:{{ code }}
             </button>
@@ -642,6 +636,11 @@ const allRuleProviders = computed(() =>
 )
 const availableDnsServers = computed(() => dnsPoliciesState.value?.availableServers ?? [])
 
+const selectDnsPattern = (val: string) => {
+  dnsPattern.value = val
+  clearError('dnsPattern')
+}
+
 const setDnsMatcherMode = (mode: 'domain' | 'geosite' | 'rule-set') => {
   dnsMatcherMode.value = mode
   if (mode === 'rule-set') {
@@ -751,7 +750,11 @@ const rulePreview = computed(() => {
 
   return serializeRuleLine({
     type: ruleType.value,
-    payload: rulePayload.value,
+    payload:
+      ruleType.value.trim().toUpperCase() === 'MATCH'
+        ? ''
+        : rulePayload.value.trim() ||
+          `<${ruleType.value.trim().toUpperCase() === 'GEOSITE' ? 'geosite' : 'payload'}>`,
     proxy: ruleProxy.value,
     params,
   })
