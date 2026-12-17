@@ -205,13 +205,28 @@
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
             <input
               v-model="newNsp.pattern"
+              list="dns-nsp-matcher-presets"
               type="text"
               class="input input-xs font-mono sm:col-span-4"
-              placeholder="+.internal.corp"
+              placeholder="+.example.com / geosite:cn / rule-set:WeChat"
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
             />
+            <datalist id="dns-nsp-matcher-presets">
+              <option value="geosite:cn" />
+              <option value="geosite:gfw" />
+              <option value="geosite:private" />
+              <option value="geosite:geolocation-!cn" />
+              <option value="geosite:google" />
+              <option value="geosite:youtube" />
+              <option value="geosite:microsoft@cn" />
+              <option
+                v-for="rp in domainRuleProviders"
+                :key="rp.name"
+                :value="`rule-set:${rp.name}`"
+              />
+            </datalist>
             <input
               v-model="newNsp.servers"
               type="text"
@@ -524,6 +539,7 @@
 
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
+import { ruleProviderList } from '@/assembly/rules'
 import {
   clearDNSRecords,
   dnsPoliciesState,
@@ -640,6 +656,9 @@ const newFakeIpItem = ref('')
 const newHost = reactive({ domain: '', values: '' })
 
 const availableServers = computed(() => dnsPoliciesState.value?.availableServers ?? [])
+const domainRuleProviders = computed(() =>
+  ruleProviderList.value.filter((p) => p.behavior !== 'IPCIDR'),
+)
 
 const policyModeOptions = computed<SegmentOption[]>(() => [
   { value: 'structured', label: t('structuredMode') },

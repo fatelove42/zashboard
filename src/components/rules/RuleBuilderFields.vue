@@ -67,25 +67,38 @@
             <input
               :id="`${idPrefix}-payload`"
               v-model="geositeCode"
-              :list="`${idPrefix}-geosite-list`"
               type="text"
               class="input input-sm w-full font-mono text-xs"
               :placeholder="typeMeta.placeholder"
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
-              @input="syncGeositePayload"
+              @focus="openGeositeDropdown"
+              @blur="closeGeositeDropdownDelayed"
+              @input="onGeositeCodeInput"
               @change="onGeositeCodeCommit"
+              @keydown.enter="$emit('enter', $event)"
             />
-            <datalist :id="`${idPrefix}-geosite-list`">
-              <option
+            <div
+              v-if="geositeDropdownOpen && geositeCatalog.length > 0"
+              class="bg-base-100 border-base-content/15 absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border shadow-lg"
+            >
+              <button
                 v-for="item in geositeCatalog"
                 :key="item.code"
-                :value="item.code"
+                type="button"
+                class="hover:bg-base-200 flex w-full items-center justify-between px-2.5 py-1.5 text-left font-mono text-xs"
+                @mousedown.prevent="selectGeositeCode(item.code)"
               >
-                {{ item.loaded ? `${item.code} (loaded)` : item.code }}
-              </option>
-            </datalist>
+                <span class="truncate">{{ item.code }}</span>
+                <span
+                  v-if="item.loaded"
+                  class="badge badge-xs badge-primary badge-soft shrink-0"
+                >
+                  loaded
+                </span>
+              </button>
+            </div>
           </div>
 
           <label class="flex cursor-pointer items-center gap-1.5 text-xs whitespace-nowrap">
@@ -361,6 +374,10 @@ const subRulesList = ref<string[]>([])
 const geositeCode = ref('')
 const geositeNegate = ref(false)
 const geositeAttr = ref('')
+const geositeDropdownOpen = ref(false)
+const lastEmittedPayload = ref<string | null>(null)
+let geositeSearchTimer: ReturnType<typeof setTimeout> | null = null
+let geositeBlurTimer: ReturnType<typeof setTimeout> | null = null
 
 const logicRawMode = ref(false)
 const logicConditions = ref<LogicCondition[]>([
@@ -406,16 +423,51 @@ const parseGeositeFromPayload = (raw: string) => {
 const syncGeositePayload = () => {
   const code = geositeCode.value.trim()
   if (!code) {
+    lastEmittedPayload.value = ''
     emit('update:payload', '')
     return
   }
-  const prefix = geositeNegate.value ? '!' : ''
-  const attr = geositeAttr.value.trim() ? `@${geositeAttr.value.trim()}` : ''
-  emit('update:payload', `${prefix}${code}${attr}`)
+  const prefix = geositeNegate.value && !code.startsWith('!') ? '!' : ''
+  const attr = geositeAttr.value.trim() && !code.includes('@') ? `@${geositeAttr.value.trim()}` : ''
+  const combined = `${prefix}${code}${attr}`
+  lastEmittedPayload.value = combined
+  emit('update:payload', combined)
+}
+
+const openGeositeDropdown = () => {
+  if (geositeBlurTimer) {
+    clearTimeout(geositeBlurTimer)
+    geositeBlurTimer = null
+  }
+  geositeDropdownOpen.value = true
+  loadGeositeCatalog(geositeCode.value.trim())
+}
+
+const closeGeositeDropdownDelayed = () => {
+  geositeBlurTimer = setTimeout(() => {
+    geositeDropdownOpen.value = false
+  }, 150)
+}
+
+const onGeositeCodeInput = () => {
+  syncGeositePayload()
+  geositeDropdownOpen.value = true
+  if (geositeSearchTimer) clearTimeout(geositeSearchTimer)
+  geositeSearchTimer = setTimeout(() => {
+    loadGeositeCatalog(geositeCode.value.trim())
+  }, 150)
+}
+
+const selectGeositeCode = (code: string) => {
+  geositeCode.value = code
+  geositeDropdownOpen.value = false
+  syncGeositePayload()
+  onGeositeCodeCommit()
 }
 
 const onGeositeCodeCommit = async () => {
-  const code = geositeCode.value.trim().toLowerCase()
+  const raw = geositeCode.value.trim().toLowerCase().replace(/^!/, '')
+  const code = raw.includes('@') ? raw.slice(0, raw.indexOf('@')) : raw
   if (!code) {
     geositeInspect.value = null
     return
@@ -445,15 +497,22 @@ const onTypeChange = (nextType: string) => {
   const meta = getRuleTypeMeta(nextType)
   if (!meta.supportsNoResolve) emit('update:noResolve', false)
   if (!meta.supportsSrc) emit('update:src', false)
+  if (nextType === 'GEOSITE' && props.payload.includes('.')) {
+    geositeCode.value = ''
+    geositeAttr.value = ''
+    geositeNegate.value = false
+    geositeInspect.value = null
+    lastEmittedPayload.value = ''
+    emit('update:payload', '')
+  }
   if (meta.isSubRule && subRulesList.value.length > 0) {
     emit('update:proxy', subRulesList.value[0])
   }
 }
 
-const loadGeositeCatalog = async () => {
-  if (geositeCatalog.value.length > 0) return
+const loadGeositeCatalog = async (q = '') => {
   try {
-    const data = await fetchGeoSiteCatalog({ limit: 500 })
+    const data = await fetchGeoSiteCatalog({ q: q || undefined, limit: 80 })
     geositeCatalog.value = data.items || []
   } catch {
     // ignore if backend doesn't support geodata catalog
@@ -473,8 +532,12 @@ watch(
   () => [normalizedType.value, props.payload] as const,
   ([tp, pl]) => {
     if (tp === 'GEOSITE') {
-      loadGeositeCatalog()
-      parseGeositeFromPayload(pl)
+      if (geositeCatalog.value.length === 0) {
+        loadGeositeCatalog()
+      }
+      if (pl !== lastEmittedPayload.value) {
+        parseGeositeFromPayload(pl)
+      }
     }
   },
   { immediate: true },

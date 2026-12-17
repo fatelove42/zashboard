@@ -93,14 +93,14 @@
             class="select select-sm w-full"
             @change="syncDefaultPath"
           >
-            <option value="text">text</option>
-            <option value="yaml">yaml</option>
             <option
-              v-if="form.type === 'http'"
+              v-if="form.behavior !== 'classical'"
               value="mrs"
             >
               mrs
             </option>
+            <option value="text">text</option>
+            <option value="yaml">yaml</option>
           </select>
         </div>
       </div>
@@ -306,9 +306,9 @@ const onNameInput = () => {
 }
 
 watch(
-  () => form.type,
-  () => {
-    if (form.type === 'file' && form.format === 'mrs') {
+  () => [form.type, form.behavior] as const,
+  ([, behavior]) => {
+    if (behavior === 'classical' && form.format === 'mrs') {
       form.format = 'text'
     }
     syncDefaultPath()
@@ -323,7 +323,7 @@ watch(isOpen, async (open) => {
   form.name = ''
   form.type = 'file'
   form.behavior = 'domain'
-  form.format = 'text'
+  form.format = 'mrs'
   form.path = ''
   form.url = ''
   form.interval = 86400

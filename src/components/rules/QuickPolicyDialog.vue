@@ -256,12 +256,64 @@
           >
             {{ $t('dnsPattern') }}
           </label>
+          <div
+            v-if="dnsKind !== 'hosts'"
+            class="flex flex-wrap gap-1 pb-0.5"
+          >
+            <button
+              type="button"
+              class="btn btn-xs h-5 min-h-5 px-2 text-[11px]"
+              :class="dnsMatcherMode === 'domain' ? 'btn-primary' : 'btn-soft'"
+              @click="setDnsMatcherMode('domain')"
+            >
+              Domain
+            </button>
+            <button
+              type="button"
+              class="btn btn-xs h-5 min-h-5 px-2 font-mono text-[11px]"
+              :class="dnsMatcherMode === 'geosite' ? 'btn-primary' : 'btn-soft'"
+              @click="setDnsMatcherMode('geosite')"
+            >
+              geosite:
+            </button>
+            <button
+              type="button"
+              class="btn btn-xs h-5 min-h-5 px-2 font-mono text-[11px]"
+              :class="dnsMatcherMode === 'rule-set' ? 'btn-primary' : 'btn-soft'"
+              @click="setDnsMatcherMode('rule-set')"
+            >
+              rule-set:
+            </button>
+          </div>
+
+          <select
+            v-if="dnsKind !== 'hosts' && dnsMatcherMode === 'rule-set'"
+            id="qp-dns-pattern"
+            :value="dnsPattern.replace(/^rule-set:/i, '')"
+            class="select select-sm w-full font-mono text-xs"
+            @change="
+              dnsPattern = `rule-set:${($event.target as HTMLSelectElement).value}`
+              clearError('dnsPattern')
+            "
+          >
+            <option
+              v-for="rp in allRuleProviders"
+              :key="rp.name"
+              :value="rp.name"
+            >
+              rule-set:{{ rp.name }} ({{ rp.behavior }})
+            </option>
+          </select>
+
           <input
+            v-else
             id="qp-dns-pattern"
             v-model="dnsPattern"
             type="text"
             class="input input-sm w-full font-mono"
-            placeholder="+.example.com"
+            :placeholder="
+              dnsMatcherMode === 'geosite' ? 'geosite:cn / geosite:gfw' : '+.example.com'
+            "
             autocorrect="off"
             autocapitalize="none"
             spellcheck="false"
@@ -271,6 +323,32 @@
             "
             @input="clearError('dnsPattern')"
           />
+
+          <div
+            v-if="dnsKind !== 'hosts' && dnsMatcherMode === 'geosite'"
+            class="flex flex-wrap gap-1 pt-0.5"
+          >
+            <button
+              v-for="code in [
+                'cn',
+                'gfw',
+                'private',
+                'geolocation-!cn',
+                'google',
+                'youtube',
+                'microsoft@cn',
+              ]"
+              :key="code"
+              type="button"
+              class="btn btn-xs btn-soft h-5 min-h-5 px-1.5 font-mono text-[11px]"
+              @click="
+                dnsPattern = `geosite:${code}`
+                clearError('dnsPattern')
+              "
+            >
+              geosite:{{ code }}
+            </button>
+          </div>
         </div>
 
         <div
@@ -456,6 +534,7 @@ import {
   insertLiveRule,
   matchGeoSiteDomain,
   rawRulesState,
+  ruleProviderList,
   updateRuleProviderContent,
 } from '@/assembly/rules'
 import DialogWrapper from '@/components/common/DialogWrapper.vue'
@@ -502,6 +581,7 @@ const selectedProviderName = ref('')
 const providerEntry = ref('')
 
 const dnsKind = ref<'nameserver-policy' | 'fake-ip-filter' | 'hosts'>('nameserver-policy')
+const dnsMatcherMode = ref<'domain' | 'geosite' | 'rule-set'>('domain')
 const dnsPattern = ref('')
 const dnsServersText = ref('')
 const dnsHostValuesText = ref('')
@@ -510,7 +590,7 @@ const dnsReplace = ref(true)
 const persist = ref(true)
 const clearDnsCache = ref(true)
 const disconnectRelated = ref(true)
-const removeFromMatchedRuleSet = ref(false)
+const removeFromMatchedRuleSet = ref(true)
 const submitting = ref(false)
 const errorMsg = ref('')
 
@@ -557,7 +637,32 @@ const allCandidates = computed<PolicyCandidate[]>(() => {
 const matchedRuleIndex = computed(() => quickPolicyContext.value?.currentRuleIndex)
 const availableProxies = computed(() => getAvailableRuleProxies())
 const editableProviders = computed(() => getEditableRuleProviders())
+const allRuleProviders = computed(() =>
+  ruleProviderList.value.filter((p) => p.behavior !== 'IPCIDR'),
+)
 const availableDnsServers = computed(() => dnsPoliciesState.value?.availableServers ?? [])
+
+const setDnsMatcherMode = (mode: 'domain' | 'geosite' | 'rule-set') => {
+  dnsMatcherMode.value = mode
+  if (mode === 'rule-set') {
+    const first = allRuleProviders.value[0]
+    if (first && !dnsPattern.value.toLowerCase().startsWith('rule-set:')) {
+      dnsPattern.value = `rule-set:${first.name}`
+    }
+  } else if (mode === 'geosite') {
+    if (!dnsPattern.value.toLowerCase().startsWith('geosite:')) {
+      dnsPattern.value = matchedGeoSites.value[0]
+        ? `geosite:${matchedGeoSites.value[0]}`
+        : 'geosite:cn'
+    }
+  } else if (
+    dnsPattern.value.toLowerCase().startsWith('geosite:') ||
+    dnsPattern.value.toLowerCase().startsWith('rule-set:')
+  ) {
+    dnsPattern.value = ''
+  }
+  clearError('dnsPattern')
+}
 
 const matchedEditableRuleSet = computed(() => {
   const ctx = quickPolicyContext.value
@@ -690,14 +795,24 @@ const syncProviderEntry = () => {
 
 const applyCandidate = (candidate: PolicyCandidate) => {
   selectedCandidateId.value = candidate.id
+  if (candidate.ruleType === 'GEOSITE') {
+    if (activeTab.value === 'dns') {
+      dnsMatcherMode.value = 'geosite'
+      dnsPattern.value = `geosite:${candidate.payload}`
+    } else {
+      activeTab.value = 'rule'
+    }
+  }
   ruleType.value = candidate.ruleType
   rulePayload.value = candidate.payload
   optNoResolve.value = candidate.params?.includes('no-resolve') ?? false
   optSrc.value = candidate.params?.includes('src') ?? false
 
   if (candidate.dnsPattern) {
+    dnsMatcherMode.value = 'domain'
     dnsPattern.value = candidate.dnsPattern
   } else if (candidate.dnsDomain) {
+    dnsMatcherMode.value = 'domain'
     dnsPattern.value = candidate.dnsDomain
   }
 
@@ -722,12 +837,16 @@ watch(quickPolicyOpen, async (open) => {
   clearError()
   probeResults.value = []
   matchedGeoSites.value = []
-  removeFromMatchedRuleSet.value = false
+  removeFromMatchedRuleSet.value = true
+  dnsMatcherMode.value = 'domain'
   const ctx = quickPolicyContext.value
 
-  activeTab.value = ctx?.defaultTab || 'rule'
-  if (activeTab.value === 'dns' && !can('dnsPolicyEdit')) {
-    activeTab.value = 'rule'
+  if (ctx?.defaultTab === 'dns' && can('dnsPolicyEdit')) {
+    activeTab.value = 'dns'
+  } else if (editableProviders.value.length > 0) {
+    activeTab.value = 'provider'
+  } else {
+    activeTab.value = ctx?.defaultTab || 'rule'
   }
   dnsKind.value = ctx?.defaultDNSKind || 'nameserver-policy'
   dnsServersText.value = ''

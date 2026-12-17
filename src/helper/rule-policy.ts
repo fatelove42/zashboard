@@ -60,7 +60,11 @@ export const isEditableLocalRuleProvider = (provider: RuleProvider): boolean => 
     return provider.editable
   }
 
-  return provider.vehicleType === 'File' && provider.format !== 'MrsRule'
+  if (provider.vehicleType !== 'File') return false
+  if (provider.format === 'MrsRule') {
+    return provider.behavior === 'Domain' || provider.behavior === 'IPCIDR'
+  }
+  return true
 }
 
 export const getEditableRuleProviders = (): RuleProvider[] => {
