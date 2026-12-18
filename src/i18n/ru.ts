@@ -752,7 +752,7 @@ const ru: LANG_MESSAGE = {
   ruleCatLogic: 'Логика и Sub-Rule',
   ruleCatFallback: 'По умолчанию',
   geositeNegate: 'Отрицание (!)',
-  geositeAttr: 'Атрибут (@)',
+  geositeAttr: 'Атрибут',
   geositeMatchedHint: 'Совпавшие GeoSite',
   logicConditions: 'Условия',
   addCondition: 'Добавить условие',

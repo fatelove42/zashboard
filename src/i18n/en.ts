@@ -749,7 +749,7 @@ const en = {
   ruleCatLogic: 'Logic & Sub-Rule',
   ruleCatFallback: 'Fallback',
   geositeNegate: 'Negate (!)',
-  geositeAttr: 'Attribute (@)',
+  geositeAttr: 'Attribute',
   geositeMatchedHint: 'Matched GeoSite',
   logicConditions: 'Conditions',
   addCondition: 'Add condition',

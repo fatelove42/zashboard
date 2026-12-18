@@ -593,7 +593,6 @@ const probeResults = ref<ConnectionProbeResult[]>([])
 const matchedGeoSites = ref<string[]>([])
 
 const errorAlertRef = ref<HTMLElement>()
-const rulePayloadInputRef = ref<HTMLInputElement>()
 
 const fieldInvalid = reactive({
   ruleType: false,
@@ -1013,8 +1012,8 @@ const submit = async () => {
     if (tp !== 'MATCH' && !rulePayload.value.trim()) {
       fieldInvalid.rulePayload = true
       errorMsg.value = 'Rule payload is required'
-      await nextTick()
-      rulePayloadInputRef.value?.focus()
+      await focusError()
+      document.getElementById('qp-payload')?.focus()
       return
     }
   } else if (activeTab.value === 'provider') {

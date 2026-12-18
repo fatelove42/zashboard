@@ -115,7 +115,7 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center gap-1.5">
-            <span class="text-base-content/60 text-xs">{{ $t('geositeAttr') }}</span>
+            <span class="text-base-content/60 text-xs">{{ $t('geositeAttr') }} (@)</span>
             <input
               v-model="geositeAttr"
               :list="`${idPrefix}-geosite-attrs`"

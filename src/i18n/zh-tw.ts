@@ -733,7 +733,7 @@ const zhTW: LANG_MESSAGE = {
   ruleCatLogic: '邏輯組合與子規則',
   ruleCatFallback: '兜底匹配',
   geositeNegate: '取反 (!)',
-  geositeAttr: '屬性 (@)',
+  geositeAttr: '屬性',
   geositeMatchedHint: '命中 GeoSite',
   logicConditions: '組合條件',
   addCondition: '新增條件',
