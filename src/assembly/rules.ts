@@ -138,8 +138,8 @@ export const fetchGeoSiteCatalog = async (params?: { q?: string; limit?: number 
   return data
 }
 
-export const matchGeoSiteDomain = async (domain: string) => {
-  const { data } = await matchGeoSiteDomainAPI(domain)
+export const matchGeoSiteDomain = async (domain: string, all = false) => {
+  const { data } = await matchGeoSiteDomainAPI(domain, all)
   return data
 }
 

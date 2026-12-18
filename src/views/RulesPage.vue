@@ -1,96 +1,98 @@
 <template>
-  <div
-    v-if="isTrace"
-    class="relative size-full overflow-x-hidden"
-  >
-    <RulesCtrl />
+  <div class="relative size-full">
     <div
-      class="p-3"
-      :style="tracePadding"
+      v-if="isTrace"
+      class="relative size-full overflow-x-hidden"
     >
-      <DaeRoutingPanel />
-    </div>
-  </div>
-  <div
-    v-else-if="isDnsLive"
-    class="relative size-full overflow-x-hidden"
-  >
-    <RulesCtrl />
-    <div
-      class="p-3"
-      :style="tracePadding"
-    >
-      <DnsLivePanel />
-    </div>
-  </div>
-  <div
-    v-else
-    :class="
-      isRuleTable
-        ? 'relative flex size-full flex-col overflow-hidden'
-        : 'relative size-full overflow-x-hidden'
-    "
-    :style="isRuleTable ? padding : undefined"
-  >
-    <template v-if="isRuleTable">
-      <RulesCtrl />
-      <RulesTable />
-    </template>
-    <template v-else-if="!isVirtualScroller">
       <RulesCtrl />
       <div
         class="p-3"
-        :style="padding"
+        :style="tracePadding"
       >
-        <template v-if="rulesTabShow === RULE_TAB_TYPE.PROVIDER">
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="(ruleProvider, index) in renderRulesProvider"
-              :key="ruleProvider.name"
-              class="base-container"
-            >
-              <RuleProvider
-                :ruleProvider="ruleProvider"
-                :index="index + 1"
-              />
-            </div>
-          </div>
-        </template>
-        <template v-else>
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="rule in renderRules"
-              :key="`${rule.index}-${rule.payload}`"
-              class="base-container"
-            >
-              <RuleCard
-                :rule="rule"
-                :index="rules.indexOf(rule) + 1"
-              />
-            </div>
-          </div>
-        </template>
+        <DaeRoutingPanel />
       </div>
-    </template>
-    <VirtualScroller
-      v-else
-      :data="renderRules"
-      :size="44"
+    </div>
+    <div
+      v-else-if="isDnsLive"
+      class="relative size-full overflow-x-hidden"
     >
-      <template v-slot:before>
+      <RulesCtrl />
+      <div
+        class="p-3"
+        :style="tracePadding"
+      >
+        <DnsLivePanel />
+      </div>
+    </div>
+    <div
+      v-else
+      :class="
+        isRuleTable
+          ? 'relative flex size-full flex-col overflow-hidden'
+          : 'relative size-full overflow-x-hidden'
+      "
+      :style="isRuleTable ? padding : undefined"
+    >
+      <template v-if="isRuleTable">
         <RulesCtrl />
+        <RulesTable />
       </template>
-      <template v-slot="{ item: rule }: { item: Rule }">
-        <RuleCard
-          :key="`${rule.index}-${rule.payload}`"
-          :rule="rule"
-          :index="rules.indexOf(rule) + 1"
-        />
+      <template v-else-if="!isVirtualScroller">
+        <RulesCtrl />
+        <div
+          class="p-3"
+          :style="padding"
+        >
+          <template v-if="rulesTabShow === RULE_TAB_TYPE.PROVIDER">
+            <div class="flex flex-col gap-2">
+              <div
+                v-for="(ruleProvider, index) in renderRulesProvider"
+                :key="ruleProvider.name"
+                class="base-container"
+              >
+                <RuleProvider
+                  :ruleProvider="ruleProvider"
+                  :index="index + 1"
+                />
+              </div>
+            </div>
+          </template>
+          <template v-else>
+            <div class="flex flex-col gap-2">
+              <div
+                v-for="rule in renderRules"
+                :key="`${rule.index}-${rule.payload}`"
+                class="base-container"
+              >
+                <RuleCard
+                  :rule="rule"
+                  :index="rules.indexOf(rule) + 1"
+                />
+              </div>
+            </div>
+          </template>
+        </div>
       </template>
-    </VirtualScroller>
+      <VirtualScroller
+        v-else
+        :data="renderRules"
+        :size="44"
+      >
+        <template v-slot:before>
+          <RulesCtrl />
+        </template>
+        <template v-slot="{ item: rule }: { item: Rule }">
+          <RuleCard
+            :key="`${rule.index}-${rule.payload}`"
+            :rule="rule"
+            :index="rules.indexOf(rule) + 1"
+          />
+        </template>
+      </VirtualScroller>
+    </div>
+    <RulesEditorDialog />
+    <RuleProviderEditorDialog />
   </div>
-  <RulesEditorDialog />
-  <RuleProviderEditorDialog />
 </template>
 
 <script setup lang="ts">

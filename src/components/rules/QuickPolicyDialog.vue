@@ -31,18 +31,33 @@
               → {{ quickPolicyContext.currentProxy }}
             </span>
           </div>
-          <button
-            type="button"
-            class="btn btn-xs btn-soft btn-primary"
-            :disabled="probing"
-            @click="runConnectionProbe"
-          >
-            <span
-              v-if="probing"
-              class="loading loading-spinner loading-xs"
-            />
-            {{ $t('probeConnectivity') }}
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button
+              v-if="quickPolicyContext.probeHost"
+              type="button"
+              class="btn btn-xs btn-soft"
+              :disabled="matchingAllGeoSites"
+              @click="runFullGeoSiteMatch"
+            >
+              <span
+                v-if="matchingAllGeoSites"
+                class="loading loading-spinner loading-xs"
+              />
+              {{ $t('geositeMatchedHint') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-xs btn-soft btn-primary"
+              :disabled="probing"
+              @click="runConnectionProbe"
+            >
+              <span
+                v-if="probing"
+                class="loading loading-spinner loading-xs"
+              />
+              {{ $t('probeConnectivity') }}
+            </button>
+          </div>
         </div>
 
         <div
@@ -591,6 +606,7 @@ const errorMsg = ref('')
 const probing = ref(false)
 const probeResults = ref<ConnectionProbeResult[]>([])
 const matchedGeoSites = ref<string[]>([])
+const matchingAllGeoSites = ref(false)
 
 const errorAlertRef = ref<HTMLElement>()
 
@@ -669,6 +685,23 @@ const matchedEditableRuleSet = computed(() => {
   const provider = editableProviders.value.find((p) => p.name === ctx.matchedRulePayload)
   return provider ? provider.name : ''
 })
+
+const runFullGeoSiteMatch = async () => {
+  const domain = quickPolicyContext.value?.probeHost?.trim()
+  if (!domain || matchingAllGeoSites.value) return
+  matchingAllGeoSites.value = true
+  try {
+    const data = await matchGeoSiteDomain(domain, true)
+    matchedGeoSites.value = (data.matched || []).slice(0, 12)
+  } catch (err) {
+    showNotification({
+      content: getRequestErrorMessage(err),
+      type: 'alert-error',
+    })
+  } finally {
+    matchingAllGeoSites.value = false
+  }
+}
 
 const runConnectionProbe = async () => {
   const ctx = quickPolicyContext.value

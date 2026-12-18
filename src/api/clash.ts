@@ -399,10 +399,13 @@ export const fetchGeoSiteCatalogAPI = (params?: { q?: string; limit?: number }) 
   return axios.get<{ items: GeoSiteCatalogItem[]; total: number }>('/geodata/geosite', { params })
 }
 
-export const matchGeoSiteDomainAPI = (domain: string) => {
-  return axios.get<{ domain: string; matched: string[] }>('/geodata/geosite/match', {
-    params: { domain },
-  })
+export const matchGeoSiteDomainAPI = (domain: string, all = false) => {
+  return axios.get<{ domain: string; matched: string[]; scope?: string }>(
+    '/geodata/geosite/match',
+    {
+      params: all ? { domain, all: 'true' } : { domain },
+    },
+  )
 }
 
 export const inspectGeoSiteCodeAPI = (code: string, params?: { q?: string; limit?: number }) => {
